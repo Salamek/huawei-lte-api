@@ -19,3 +19,6 @@ class WebServer(ApiGroup):
         :return: GetResponseType
         """
         return self._session.get("webserver/SesTokInfo")
+
+    def accessibility(self) -> GetResponseType:
+        return self._session.get("webserver/accessibility")

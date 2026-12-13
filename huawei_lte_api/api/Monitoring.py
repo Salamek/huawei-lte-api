@@ -231,3 +231,19 @@ class Monitoring(ApiGroup):
         >>> print(onekey_diag)
         """
         return self._session.get("monitoring/onekey_diag")
+
+    def best_position_status(self) -> GetResponseType:
+        """Get the best-signal-position (antenna positioning) feature status."""
+        return self._session.get("monitoring/best-position-status")
+
+    def best_position_result(self) -> GetResponseType:
+        """Get the last best-position measurement result."""
+        return self._session.get("monitoring/best-position-result")
+
+    def best_position_result_v2(self) -> GetResponseType:
+        """Get the last best-position measurement result (v2 endpoint)."""
+        return self._session.get("monitoring/best-position-result-v2")
+
+    def best_signal_position_remind(self) -> GetResponseType:
+        """Get best-signal-position reminder flags."""
+        return self._session.get("monitoring/best-signal-position-remind")

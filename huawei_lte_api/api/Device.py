@@ -146,6 +146,22 @@ class Device(ApiGroup):
         """
         return self._session.get("device/signal")
 
+    def nbr_cell_info(self) -> GetResponseType:
+        """
+        Get neighbouring cell information (LTE/NR neighbour lists).
+
+        :return: Neighbour cell information.
+        """
+        return self._session.get("device/nbrcellinfo")
+
+    def sec_cell_info(self) -> GetResponseType:
+        """
+        Get secondary serving cell information.
+
+        :return: Secondary cell information.
+        """
+        return self._session.get("device/seccellinfo")
+
     def antenna_status(self) -> GetResponseType:
         """
         Get device antenna status.
