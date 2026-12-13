@@ -1,4 +1,5 @@
 from huawei_lte_api.ApiGroup import ApiGroup
+from huawei_lte_api.exceptions import ResponseErrorNotSupportedException
 from huawei_lte_api.Session import GetResponseType
 
 
@@ -27,4 +28,8 @@ class Developer(ApiGroup):
         >>> atport_status = developer.atport_status()
         >>> print(atport_status)
         """
-        return self._session.get("app/atport-status")
+        # Newer Web UIs expose this under developer/; older firmware used app/.
+        try:
+            return self._session.get("developer/atport-status")
+        except ResponseErrorNotSupportedException:
+            return self._session.get("app/atport-status")
