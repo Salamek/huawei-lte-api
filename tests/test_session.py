@@ -104,6 +104,22 @@ def test_process_response_data_handles_empty_response() -> None:
     assert Session._process_response_data(make_response(b"")) == {}  # noqa: SLF001
 
 
+def test_process_response_data_handles_empty_json_body() -> None:
+    # e.g. voice/* on CPEs without voice support: 200, JSON content type, no body
+    response = make_response(b"", response_headers={"Content-Type": "application/json; charset=UTF-8"})
+    assert Session._process_response_data(response) == {}  # noqa: SLF001
+
+
+def test_process_response_data_parses_json_array_root() -> None:
+    # e.g. system/HostInfo returns a bare JSON array
+    response = make_response(b'[{"ID": "1"}, {"ID": "2"}]', response_headers={"Content-Type": "application/json"})
+    assert Session._process_response_data(response) == [{"ID": "1"}, {"ID": "2"}]  # noqa: SLF001
+
+
+def test_check_response_status_passes_through_list_root() -> None:
+    assert Session._check_response_status([{"ID": "1"}]) == [{"ID": "1"}]  # noqa: SLF001
+
+
 def test_process_response_data_maps_invalid_redirect_to_not_supported() -> None:
     redirect = make_response(b"", response_headers={"Location": "/html/home.html"})
     response = make_response(b"<html>not valid XML", history=[redirect])
