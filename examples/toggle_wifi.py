@@ -20,7 +20,10 @@ args = parser.parse_args()
 
 with Connection(args.url, username=args.username, password=args.password) as connection:
     client = Client(connection)
-    if client.wlan.wifi_network_switch(bool(args.enabled)) == ResponseEnum.OK.value:
+    networks = client.wlan.settings()
+    for network in networks:
+        network.enabled = bool(args.enabled)
+    if client.wlan.set_settings(networks) == ResponseEnum.OK.value:
         print("Wi-Fi was toggled successfully")
     else:
         print("Error")

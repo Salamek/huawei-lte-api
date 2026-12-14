@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import dataclasses
+import warnings
 from collections import OrderedDict
 from typing import TYPE_CHECKING, Any
 
@@ -50,7 +51,7 @@ class WLanSettings:
             radius_key=data.get("WifiRadiusKey"),
         )
 
-    def to_dict(self) -> dict:
+    def to_dict(self) -> dict[str, str | None]:
         return {
             "Index": str(self.index),
             "WifiEnable": "1" if self.enabled else "0",
@@ -122,10 +123,7 @@ class WLan(ApiGroup):
         return self._get_dict("wlan/multi-basic-settings")
 
     def set_multi_basic_settings(self, clients: list) -> SetResponseType:
-        """
-
-        :param clients: list of dicts with format {'wifihostname': hostname,'WifiMacFilterMac': mac}
-        """
+        """Submit raw SSID settings and restart Wi-Fi."""
         return self._session.post_set(
             "wlan/multi-basic-settings",
             {
@@ -135,6 +133,19 @@ class WLan(ApiGroup):
                 "WifiRestart": 1,
             },
         )
+
+    def settings(self) -> list[WLanSettings]:
+        """Read one editable settings object per SSID."""
+        data = Tools.enforce_list_response(self.multi_basic_settings(), "Ssid")
+        return [WLanSettings.from_dict(item) for item in data["Ssids"]["Ssid"] or []]
+
+    def set_settings(self, settings: Iterable[WLanSettings]) -> SetResponseType:
+        """Save the supplied SSIDs and restart Wi-Fi without reading the router."""
+        ssids = [item.to_dict() for item in settings]
+        if not ssids:
+            msg = "At least one Wi-Fi network is required"
+            raise ValueError(msg)
+        return self.set_multi_basic_settings(ssids)
 
     def host_list(self) -> GetResponseType:
         hosts = self._get_dict("wlan/host-list")
@@ -265,7 +276,12 @@ class WLan(ApiGroup):
         :param status: True->on, False->off
         """
 
-        return self.wifi_network_switch(status, {"is_guest_network": True})
+        warnings.warn(
+            "wifi_guest_network_switch() is deprecated. Use settings(), edit the guest networks and call set_settings().",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        return self._switch_networks(status, {"is_guest_network": True})
 
     def find_wlan_settings(self, criteria: dict) -> list[WLanSettings]:
         """
@@ -273,9 +289,7 @@ class WLan(ApiGroup):
         :param criteria: dict of key: value
         :return: List[WLanSettings]
         """
-        multi_basic_settings = self.multi_basic_settings()
-        ssids = map(WLanSettings.from_dict, multi_basic_settings["Ssids"]["Ssid"])
-        return list(Tools.filter_iter(ssids, criteria))
+        return list(Tools.filter_iter(self.settings(), criteria))
 
     def save_wlan_settings(self, settings: Iterable[WLanSettings]) -> SetResponseType:
         """
@@ -283,7 +297,7 @@ class WLan(ApiGroup):
         :param settings:
         :return: SetResponseType
         """
-        return self.set_multi_basic_settings([item.to_dict() for item in settings])
+        return self.set_settings(settings)
 
     def wifi_network_switch(self, status: bool, criteria: dict | None = None) -> SetResponseType:
         """
@@ -291,11 +305,19 @@ class WLan(ApiGroup):
         :param status: True->on, False->off
         :param criteria: Optional criteria to filter networks
         """
-        items = self.find_wlan_settings(criteria or {})
+        warnings.warn(
+            "wifi_network_switch() is deprecated. Use settings(), edit the networks and call set_settings().",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        return self._switch_networks(status, criteria or {})
+
+    def _switch_networks(self, status: bool, criteria: dict) -> SetResponseType:
+        items = self.find_wlan_settings(criteria)
         for item in items:
             item.enabled = status
 
-        return self.save_wlan_settings(items)
+        return self.set_settings(items)
 
     def wlandbho(self) -> GetResponseType:
         return self._get_dict("wlan/wlandbho")

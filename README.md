@@ -155,6 +155,24 @@ with Connection("http://admin:password@192.168.8.1/", token_resolver=TokenResolv
 `HTML`, `WEB_SERVER_TOKEN` and `SES_TOK_INFO` use only the selected source, including
 on session reload. The two API options skip the homepage entirely.
 
+### Editing Wi-Fi networks
+
+Use `client.wlan.settings()` and `client.wlan.set_settings()` instead of the deprecated
+`wifi_network_switch()` and `wifi_guest_network_switch()` helpers. For example, to
+disable only guest networks:
+
+```python
+guests = [network for network in client.wlan.settings() if network.is_guest_network]
+if guests:
+    for network in guests:
+        network.enabled = False
+    client.wlan.set_settings(guests)
+```
+
+`settings()` reads the profiles once. `set_settings()` sends only the supplied
+profiles and requests a Wi-Fi restart. An empty selection raises `ValueError`
+without sending a request.
+
 ## Code examples
 
 Some code [examples](examples/) are in [/examples](examples/)  folder
