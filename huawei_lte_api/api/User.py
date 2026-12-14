@@ -110,7 +110,7 @@ class UserSession:
 
 class User(ApiGroup):
     def state_login(self) -> GetResponseType:
-        return self._session.get("user/state-login")
+        return self._get_dict("user/state-login")
 
     def _state_login_with_retry(self) -> GetResponseType:
         tries = 5
@@ -258,13 +258,13 @@ class User(ApiGroup):
         )
 
     def remind(self) -> GetResponseType:
-        return self._session.get("user/remind")
+        return self._get_dict("user/remind")
 
     def password(self) -> GetResponseType:
-        return self._session.get("user/password")
+        return self._get_dict("user/password")
 
     def pwd(self) -> GetResponseType:
-        return self._session.get("user/pwd")
+        return self._get_dict("user/pwd")
 
     def set_pwd(self) -> SetResponseType:
         return self._session.post_set(
@@ -284,49 +284,49 @@ class User(ApiGroup):
         )
 
     def authentication_login(self) -> GetResponseType:
-        return self._session.get("user/authentication_login")
+        return self._get_dict("user/authentication_login")
 
     def challenge_login(self) -> GetResponseType:
-        return self._session.get("user/challenge_login")
+        return self._get_dict("user/challenge_login")
 
     def hilink_login(self) -> GetResponseType:
-        return self._session.get("user/hilink_login")
+        return self._get_dict("user/hilink_login")
 
     def history_login(self) -> GetResponseType:
-        return self._session.get("user/history-login")
+        return self._get_dict("user/history-login")
 
     def heartbeat(self) -> GetResponseType:
-        return self._session.get("user/heartbeat")
+        return self._get_dict("user/heartbeat")
 
     def web_feature_switch(self) -> GetResponseType:
-        return self._session.get("user/web-feature-switch")
+        return self._get_dict("user/web-feature-switch")
 
     def input_event(self) -> GetResponseType:
         """
         Endpoint found by reverse engineering B310s-22 firmware, unknown usage
         :return:
         """
-        return self._session.get("user/input_event")
+        return self._get_dict("user/input_event")
 
     def screen_state(self) -> GetResponseType:
         """
         Endpoint found by reverse engineering B310s-22 firmware, unknown usage
         :return:
         """
-        return self._session.get("user/screen_state")
+        return self._get_dict("user/screen_state")
 
     def session(self) -> GetResponseType:
         """
         Endpoint found by reverse engineering B310s-22 firmware, unknown usage
         :return:
         """
-        return self._session.get("user/session")
+        return self._get_dict("user/session")
 
     def second_login(self) -> GetResponseType:
-        return self._session.get("user/second_login")
+        return self._get_dict("user/second_login")
 
     def remember_pwd(self) -> GetResponseType:
-        return self._session.get("user/remember-pwd")
+        return self._get_dict("user/remember-pwd")
 
     def rule(self) -> GetResponseType:
-        return self._session.get("user/rule")
+        return self._get_dict("user/rule")

@@ -21,7 +21,7 @@ class DialUp(ApiGroup):
         >>> state = dialup.mobile_dataswitch()
         >>> print(state)
         """
-        return self._session.get("dialup/mobile-dataswitch")
+        return self._get_dict("dialup/mobile-dataswitch")
 
     def connection(self) -> GetResponseType:
         """
@@ -34,7 +34,7 @@ class DialUp(ApiGroup):
         >>> connection_settings = dialup.connection()
         >>> print(connection_settings)
         """
-        return self._session.get("dialup/connection")
+        return self._get_dict("dialup/connection")
 
     def dialup_feature_switch(self) -> GetResponseType:
         """
@@ -47,7 +47,7 @@ class DialUp(ApiGroup):
         >>> feature_switch = dialup.dialup_feature_switch()
         >>> print(feature_switch)
         """
-        return self._session.get("dialup/dialup-feature-switch")
+        return self._get_dict("dialup/dialup-feature-switch")
 
     def profiles(self) -> GetResponseType:
         """
@@ -60,7 +60,7 @@ class DialUp(ApiGroup):
         >>> profiles = dialup.profiles()
         >>> print(profiles)
         """
-        return self._session.get("dialup/profiles")
+        return self._get_dict("dialup/profiles")
 
     def auto_apn(self) -> GetResponseType:
         """
@@ -73,7 +73,7 @@ class DialUp(ApiGroup):
         >>> auto_apn_settings = dialup.auto_apn()
         >>> print(auto_apn_settings)
         """
-        return self._session.get("dialup/auto-apn")
+        return self._get_dict("dialup/auto-apn")
 
     def apn_retry(self) -> GetResponseType:
         """
@@ -81,7 +81,7 @@ class DialUp(ApiGroup):
 
         :return: APN retry status.
         """
-        return self._session.get("dialup/apn-retry")
+        return self._get_dict("dialup/apn-retry")
 
     def dial(self) -> SetResponseType:
         """

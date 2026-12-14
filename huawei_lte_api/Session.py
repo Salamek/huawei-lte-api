@@ -268,7 +268,7 @@ class Session:
         prefix: str = "api",
         is_encrypted: bool = False,
         is_json: bool = False,
-    ) -> GetResponseType | SetResponseType:
+    ) -> ResponseData:
         headers = {}
 
         if is_encrypted:
@@ -305,9 +305,7 @@ class Session:
         else:
             _LOGGER.debug("Failed to get CSRF from POST response headers")
 
-        response_data = cast("str", self._check_response_status(self._process_response_data(response)))
-
-        return response_data  # noqa: RET504 # complex enough
+        return self._check_response_status(self._process_response_data(response))
 
     def post_file(
         self,
@@ -332,7 +330,7 @@ class Session:
         return response.content.decode("UTF-8").lower()
 
     @_try_or_reload_and_retry
-    def get(self, endpoint: str, params: dict | None = None, prefix: str = "api") -> dict:
+    def get(self, endpoint: str, params: dict | None = None, prefix: str = "api") -> ResponseData:
         headers = {}
         if len(self.request_verification_tokens) == 1:
             headers["__RequestVerificationToken"] = self.request_verification_tokens[0]
@@ -345,26 +343,26 @@ class Session:
         )
         response.raise_for_status()
 
-        return cast("dict", self._check_response_status(self._process_response_data(response)))
+        return self._check_response_status(self._process_response_data(response))
 
     def _get_token(self) -> str | None:
         try:
-            data = self.get("webserver/token")
+            data = cast("GetResponseType", self.get("webserver/token"))
             return data["token"]
         except ResponseErrorNotSupportedException:
             try:
-                data = self.get("webserver/SesTokInfo")
+                data = cast("GetResponseType", self.get("webserver/SesTokInfo"))
                 return data["TokInfo"]
             except ResponseErrorNotSupportedException:
                 return None
 
     def _get_encryption_key(self) -> dict:
         if not self.encryption_key:
-            self.encryption_key = self.get("webserver/publickey")
+            self.encryption_key = cast("GetResponseType", self.get("webserver/publickey"))
         return self.encryption_key
 
     def _get_rsa_padding(self) -> int:
-        state_login = self.get("user/state-login")
+        state_login = cast("GetResponseType", self.get("user/state-login"))
         return int(state_login["rsapadingtype"]) if "rsapadingtype" in state_login else 0
 
     def close(self) -> None:

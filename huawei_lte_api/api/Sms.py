@@ -59,19 +59,19 @@ class Message:
 
 class Sms(ApiGroup):
     def get_cbsnewslist(self) -> GetResponseType:
-        return self._session.get("sms/get-cbsnewslist")
+        return self._get_dict("sms/get-cbsnewslist")
 
     def sms_count(self) -> GetResponseType:
-        return self._session.get("sms/sms-count")
+        return self._get_dict("sms/sms-count")
 
     def splitinfo_sms(self) -> GetResponseType:
-        return self._session.get("sms/splitinfo-sms")
+        return self._get_dict("sms/splitinfo-sms")
 
     def sms_feature_switch(self) -> GetResponseType:
-        return self._session.get("sms/sms-feature-switch")
+        return self._get_dict("sms/sms-feature-switch")
 
     def send_status(self) -> GetResponseType:
-        return self._session.get("sms/send-status")
+        return self._get_dict("sms/send-status")
 
     def get_sms_list(
         self,
@@ -206,7 +206,7 @@ class Sms(ApiGroup):
         return self._session.post_set("sms/cancel-send", 1)
 
     def config(self) -> GetResponseType:
-        return self._session.get("sms/config")
+        return self._get_dict("sms/config")
 
     def set_config(
         self,
@@ -242,7 +242,7 @@ class Sms(ApiGroup):
         )
 
     def sms_count_contact(self) -> GetResponseType:
-        return self._session.get("sms/sms-count-contact")
+        return self._get_dict("sms/sms-count-contact")
 
     def sms_list_contact(
         self,
@@ -284,7 +284,7 @@ class Sms(ApiGroup):
         Endpoint found by reverse engineering B310s-22 firmware, unknown usage
         :return:
         """
-        return self._session.get("sms/split-sms")
+        return self._get_dict("sms/split-sms")
 
     def send_sms_pdu(
         self,
@@ -329,21 +329,21 @@ class Sms(ApiGroup):
         Endpoint found by reverse engineering B310s-22 firmware, unknown usage
         :return:
         """
-        return self._session.get("sms/recover-sms")
+        return self._get_dict("sms/recover-sms")
 
     def copy_sms(self) -> GetResponseType:
         """
         Endpoint found by reverse engineering B310s-22 firmware, unknown usage
         :return:
         """
-        return self._session.get("sms/copy-sms")
+        return self._get_dict("sms/copy-sms")
 
     def move_sms(self) -> GetResponseType:
         """
         Endpoint found by reverse engineering B310s-22 firmware, unknown usage
         :return:
         """
-        return self._session.get("sms/move-sms")
+        return self._get_dict("sms/move-sms")
 
     def get_messages(
         self,

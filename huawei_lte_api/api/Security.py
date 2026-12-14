@@ -6,10 +6,10 @@ from huawei_lte_api.Session import GetResponseType, SetResponseType
 
 class Security(ApiGroup):
     def bridgemode(self) -> GetResponseType:
-        return self._session.get("security/bridgemode")
+        return self._get_dict("security/bridgemode")
 
     def get_firewall_switch(self) -> GetResponseType:
-        return self._session.get("security/firewall-switch")
+        return self._get_dict("security/firewall-switch")
 
     def set_firewall_switch(
         self,
@@ -33,16 +33,16 @@ class Security(ApiGroup):
         )
 
     def mac_filter(self) -> GetResponseType:
-        return self._session.get("security/mac-filter")
+        return self._get_dict("security/mac-filter")
 
     def lan_ip_filter(self) -> GetResponseType:
-        return self._session.get("security/lan-ip-filter")
+        return self._get_dict("security/lan-ip-filter")
 
     def virtual_servers(self) -> GetResponseType:
-        return self._session.get("security/virtual-servers")
+        return self._get_dict("security/virtual-servers")
 
     def url_filter(self) -> GetResponseType:
-        return self._session.get("security/url-filter")
+        return self._get_dict("security/url-filter")
 
     def set_url_filter(self, urlfilters: GetResponseType) -> SetResponseType:
         """
@@ -51,7 +51,7 @@ class Security(ApiGroup):
         return self._session.post_set("security/url-filter", urlfilters)
 
     def upnp(self) -> GetResponseType:
-        return self._session.get("security/upnp")
+        return self._get_dict("security/upnp")
 
     def set_upnp(self, enabled: bool) -> SetResponseType:
         return self._session.post_set(
@@ -62,7 +62,7 @@ class Security(ApiGroup):
         )
 
     def dmz(self) -> GetResponseType:
-        return self._session.get("security/dmz")
+        return self._get_dict("security/dmz")
 
     def set_dmz(self, enabled: bool, ip_address: str) -> SetResponseType:
         return self._session.post_set(
@@ -76,7 +76,7 @@ class Security(ApiGroup):
         )
 
     def sip(self) -> GetResponseType:
-        return self._session.get("security/sip")
+        return self._get_dict("security/sip")
 
     def set_sip(self, enabled: bool, port: int) -> SetResponseType:
         return self._session.post_set(
@@ -90,19 +90,19 @@ class Security(ApiGroup):
         )
 
     def feature_switch(self) -> GetResponseType:
-        return self._session.get("security/feature-switch")
+        return self._get_dict("security/feature-switch")
 
     def nat(self) -> GetResponseType:
-        return self._session.get("security/nat")
+        return self._get_dict("security/nat")
 
     def special_applications(self) -> GetResponseType:
-        return self._session.get("security/special-applications")
+        return self._get_dict("security/special-applications")
 
     def white_lan_ip_filter(self) -> GetResponseType:
-        return self._session.get("security/white-lan-ip-filter")
+        return self._get_dict("security/white-lan-ip-filter")
 
     def white_url_filter(self) -> GetResponseType:
-        return self._session.get("security/white-url-filter")
+        return self._get_dict("security/white-url-filter")
 
     def set_white_url_filter(self, urlfilters: GetResponseType) -> SetResponseType:
         """
@@ -115,7 +115,7 @@ class Security(ApiGroup):
         Endpoint found by reverse engineering B310s-22 firmware, unknown usage, probably not implemented by Huawei
         :return:
         """
-        return self._session.get("security/acls")
+        return self._get_dict("security/acls")
 
     def acl(self) -> GetResponseType:
-        return self._session.get("security/acl")
+        return self._get_dict("security/acl")

@@ -4,10 +4,10 @@ from huawei_lte_api.Session import GetResponseType
 
 class Ussd(ApiGroup):
     def status(self) -> GetResponseType:
-        return self._session.get("ussd/status")
+        return self._get_dict("ussd/status")
 
     def get(self) -> GetResponseType:
-        return self._session.get("ussd/get")
+        return self._get_dict("ussd/get")
 
     def send(self, content: str) -> GetResponseType:
         return self._session.post_get(

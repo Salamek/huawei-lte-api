@@ -39,19 +39,29 @@ def make_group(cls: type[Any]) -> tuple[Any, Mock]:
         (Staticroute, "lan_interface", "staticroute/laninterface"),
         (Staticroute, "available_interface", "staticroute/availableinterface"),
         (WebServer, "accessibility", "webserver/accessibility"),
-        (System, "topology", "system/topology"),
     ],
 )
 def test_read_endpoints(cls: type[Any], method: str, endpoint: str) -> None:
     group, session = make_group(cls)
     assert getattr(group, method)() == {"ok": True}
-    session.get.assert_called_once_with(endpoint)
+    session.get.assert_called_once_with(endpoint, params=None, prefix="api")
+
+
+def test_system_list_endpoints() -> None:
+    session = Mock(spec=Session)
+    session.get.return_value = [{"ID": "1"}]
+    system = System(cast("Session", session))
+
+    assert system.topology() == [{"ID": "1"}]
+    session.get.assert_called_once_with("system/topology", params=None, prefix="api")
+    assert system.onlinestate("1") == [{"ID": "1"}]
+    session.get.assert_called_with("system/onlinestate", params={"devid": "1"}, prefix="api")
 
 
 def test_atport_status_prefers_developer_endpoint() -> None:
     group, session = make_group(Developer)
     assert group.atport_status() == {"ok": True}
-    session.get.assert_called_once_with("developer/atport-status")
+    session.get.assert_called_once_with("developer/atport-status", params=None, prefix="api")
 
 
 def test_atport_status_falls_back_to_app_endpoint() -> None:

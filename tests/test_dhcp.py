@@ -31,7 +31,7 @@ def test_read_edit_write_sends_only_known_fields() -> None:
     settings.dhcp_lease_time = 3600
     assert dhcp.set_settings(settings) == "OK"
 
-    session.get.assert_called_once_with("dhcp/settings")
+    session.get.assert_called_once_with("dhcp/settings", params=None, prefix="api")
     session.post_set.assert_called_once_with(
         "dhcp/settings",
         {**SETTINGS, "DhcpStatus": "0", "DhcpLeaseTime": "3600", "PrimaryDns": None, "SecondaryDns": None},

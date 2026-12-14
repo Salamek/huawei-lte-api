@@ -4,7 +4,7 @@ from huawei_lte_api.Session import GetResponseType, SetResponseType
 
 class Syslog(ApiGroup):
     def querylog(self) -> GetResponseType:
-        return self._session.get("syslog/querylog")
+        return self._get_dict("syslog/querylog")
 
     def clear(self) -> SetResponseType:
         return self._session.post_set(

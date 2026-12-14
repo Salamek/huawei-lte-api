@@ -15,7 +15,7 @@ class Developer(ApiGroup):
         >>> featureswitch_status = developer.developermode_featureswitch()
         >>> print(featureswitch_status)
         """
-        return self._session.get("developer/developermode-featureswitch")
+        return self._get_dict("developer/developermode-featureswitch")
 
     def atport_status(self) -> GetResponseType:
         """
@@ -30,6 +30,6 @@ class Developer(ApiGroup):
         """
         # Newer Web UIs expose this under developer/; older firmware used app/.
         try:
-            return self._session.get("developer/atport-status")
+            return self._get_dict("developer/atport-status")
         except ResponseErrorNotSupportedException:
-            return self._session.get("app/atport-status")
+            return self._get_dict("app/atport-status")

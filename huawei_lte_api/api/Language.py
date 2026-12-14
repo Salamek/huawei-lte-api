@@ -33,4 +33,4 @@ class Language(ApiGroup):
         >>> current_lang = language.current_language()
         >>> print(current_lang)
         """
-        return self._session.get("language/current-language")
+        return self._get_dict("language/current-language")

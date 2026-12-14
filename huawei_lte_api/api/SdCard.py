@@ -12,7 +12,7 @@ if TYPE_CHECKING:
 
 class SdCard(ApiGroup):
     def dlna_setting(self) -> GetResponseType:
-        return self._session.get("sdcard/dlna-setting")
+        return self._get_dict("sdcard/dlna-setting")
 
     def set_dlna_setting(self, enabled: bool, share_all: bool, share_path: str = "/") -> SetResponseType:
         """
@@ -36,10 +36,10 @@ class SdCard(ApiGroup):
         Get information about sharing
         :return:
         """
-        return self._session.get("sdcard/sdcard")
+        return self._get_dict("sdcard/sdcard")
 
     def sdcardsamba(self) -> GetResponseType:
-        return self._session.get("sdcard/sdcardsamba")
+        return self._get_dict("sdcard/sdcardsamba")
 
     def set_sdcardsamba(
         self,
@@ -76,7 +76,7 @@ class SdCard(ApiGroup):
         )
 
     def printerlist(self) -> GetResponseType:
-        return self._session.get("sdcard/printerlist")
+        return self._get_dict("sdcard/printerlist")
 
     def share_account(self) -> GetResponseType:
         """???
@@ -97,28 +97,28 @@ class SdCard(ApiGroup):
         </request>
             :return:
         """
-        return self._session.get("sdcard/share-account")
+        return self._get_dict("sdcard/share-account")
 
     def sdfile(self) -> GetResponseType:
         """
         Endpoint found by reverse engineering B310s-22 firmware, unknown usage
         :return:
         """
-        return self._session.get("sdcard/sdfile")
+        return self._get_dict("sdcard/sdfile")
 
     def fileupload(self) -> GetResponseType:
         """
         Endpoint found by reverse engineering B310s-22 firmware, unknown usage
         :return:
         """
-        return self._session.get("sdcard/fileupload")
+        return self._get_dict("sdcard/fileupload")
 
     def check_file_exist(self) -> GetResponseType:
         """
         Endpoint found by reverse engineering B310s-22 firmware, unknown usage
         :return:
         """
-        return self._session.get("sdcard/Check_file_exist")
+        return self._get_dict("sdcard/Check_file_exist")
 
     def create_dir(self, name: str, current_path: str = "/", created: dt.datetime | None = None) -> SetResponseType:
         """
@@ -168,4 +168,4 @@ class SdCard(ApiGroup):
         Gets information about SD-card capacity
         :return:
         """
-        return self._session.get("sdcard/sdcapacity")
+        return self._get_dict("sdcard/sdcapacity")

@@ -5,19 +5,19 @@ from huawei_lte_api.Session import GetResponseType, SetResponseType
 
 class Vpn(ApiGroup):
     def feature_switch(self) -> GetResponseType:
-        return self._session.get("vpn/feature-switch")
+        return self._get_dict("vpn/feature-switch")
 
     def br_list(self) -> GetResponseType:
-        return self._session.get("vpn/br_list")
+        return self._get_dict("vpn/br_list")
 
     def ipsec_settings(self) -> GetResponseType:
-        return self._session.get("vpn/ipsec_settings")
+        return self._get_dict("vpn/ipsec_settings")
 
     def l2tp_settings(self) -> GetResponseType:
-        return self._session.get("vpn/l2tp_settings")
+        return self._get_dict("vpn/l2tp_settings")
 
     def pptp_settings(self) -> GetResponseType:
-        return self._session.get("vpn/pptp_settings")
+        return self._get_dict("vpn/pptp_settings")
 
     def toggle_status(self, enable: bool = True, vpn_type: VPNType = VPNType.PPTP) -> SetResponseType:
         data = {
@@ -36,4 +36,4 @@ class Vpn(ApiGroup):
         Endpoint found by reverse engineering B310s-22 firmware, unknown usage
         :return:
         """
-        return self._session.get("vpn/status")
+        return self._get_dict("vpn/status")

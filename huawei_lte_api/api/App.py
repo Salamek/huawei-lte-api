@@ -16,7 +16,7 @@ class App(ApiGroup):
         >>> operator_info = app.operatorinfo()
         >>> print(operator_info)
         """
-        return self._session.get("app/operatorinfo", {"lang": lang})
+        return self._get_dict("app/operatorinfo", {"lang": lang})
 
     def privacypolicy(self, lang: str = "en_us") -> GetResponseType:
         """
@@ -30,7 +30,7 @@ class App(ApiGroup):
         >>> privacy_policy = app.privacypolicy()
         >>> print(privacy_policy)
         """
-        return self._session.get("app/privacypolicy", {"lang": lang})
+        return self._get_dict("app/privacypolicy", {"lang": lang})
 
     def accept_privacypolicy(self, approve: bool = False) -> SetResponseType:
         """

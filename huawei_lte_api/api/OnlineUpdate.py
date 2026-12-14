@@ -14,7 +14,7 @@ class OnlineUpdate(ApiGroup):
         >>> new_version_info = online_update.check_new_version()
         >>> print(new_version_info)
         """
-        return self._session.get("online-update/check-new-version")
+        return self._get_dict("online-update/check-new-version")
 
     def set_check_new_version(self) -> SetResponseType:
         """
@@ -40,7 +40,7 @@ class OnlineUpdate(ApiGroup):
         >>> update_status = online_update.status()
         >>> print(update_status)
         """
-        return self._session.get("online-update/status")
+        return self._get_dict("online-update/status")
 
     def url_list(self) -> GetResponseType:
         """
@@ -53,7 +53,7 @@ class OnlineUpdate(ApiGroup):
         >>> url_list = online_update.url_list()
         >>> print(url_list)
         """
-        return self._session.get("online-update/url-list")
+        return self._get_dict("online-update/url-list")
 
     def ack_newversion(self) -> GetResponseType:
         """
@@ -66,7 +66,7 @@ class OnlineUpdate(ApiGroup):
         >>> ack_response = online_update.ack_newversion()
         >>> print(ack_response)
         """
-        return self._session.get("online-update/ack-newversion")
+        return self._get_dict("online-update/ack-newversion")
 
     def set_ack_newversion(self) -> SetResponseType:
         """
@@ -99,7 +99,7 @@ class OnlineUpdate(ApiGroup):
         >>> cancel_response = online_update.cancel_downloading()
         >>> print(cancel_response)
         """
-        return self._session.get("online-update/cancel-downloading")
+        return self._get_dict("online-update/cancel-downloading")
 
     def set_cancel_downloading(self) -> SetResponseType:
         """
@@ -125,7 +125,7 @@ class OnlineUpdate(ApiGroup):
         >>> messagebox = online_update.upgrade_messagebox()
         >>> print(messagebox)
         """
-        return self._session.get("online-update/upgrade-messagebox")
+        return self._get_dict("online-update/upgrade-messagebox")
 
     def set_upgrade_messagebox(self, messagebox: str) -> SetResponseType:
         """
@@ -157,7 +157,7 @@ class OnlineUpdate(ApiGroup):
         >>> config = online_update.configuration()
         >>> print(config)
         """
-        return self._session.get("online-update/configuration")
+        return self._get_dict("online-update/configuration")
 
     def autoupdate_config(self) -> GetResponseType:
         """
@@ -170,7 +170,7 @@ class OnlineUpdate(ApiGroup):
         >>> autoupdate_config = online_update.autoupdate_config()
         >>> print(autoupdate_config)
         """
-        return self._session.get("online-update/autoupdate-config")
+        return self._get_dict("online-update/autoupdate-config")
 
     def set_autoupdate_config(self, autoupdate: bool) -> SetResponseType:
         """
@@ -197,4 +197,4 @@ class OnlineUpdate(ApiGroup):
         >>> cancel_response = online_update.redirect_cancel()
         >>> print(cancel_response)
         """
-        return self._session.get("online-update/redirect_cancel")
+        return self._get_dict("online-update/redirect_cancel")

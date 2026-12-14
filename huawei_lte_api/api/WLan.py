@@ -66,13 +66,13 @@ class WLanSettings:
 
 class WLan(ApiGroup):
     def wifi_feature_switch(self) -> GetResponseType:
-        return self._session.get("wlan/wifi-feature-switch")
+        return self._get_dict("wlan/wifi-feature-switch")
 
     def station_information(self) -> GetResponseType:
-        return self._session.get("wlan/station-information")
+        return self._get_dict("wlan/station-information")
 
     def basic_settings(self) -> GetResponseType:
-        return self._session.get("wlan/basic-settings")
+        return self._get_dict("wlan/basic-settings")
 
     def set_basic_settings(self, ssid: str, hide: bool = False, wifi_restart: bool = False) -> SetResponseType:
         return self._session.post_set(
@@ -87,7 +87,7 @@ class WLan(ApiGroup):
         )
 
     def security_settings(self) -> GetResponseType:
-        return self._session.get("wlan/security-settings")
+        return self._get_dict("wlan/security-settings")
 
     def set_security_settings(
         self,
@@ -113,13 +113,13 @@ class WLan(ApiGroup):
         )
 
     def multi_security_settings(self) -> GetResponseType:
-        return self._session.get("wlan/multi-security-settings")
+        return self._get_dict("wlan/multi-security-settings")
 
     def multi_security_settings_ex(self) -> GetResponseType:
-        return self._session.get("wlan/multi-security-settings-ex")
+        return self._get_dict("wlan/multi-security-settings-ex")
 
     def multi_basic_settings(self) -> GetResponseType:
-        return self._session.get("wlan/multi-basic-settings")
+        return self._get_dict("wlan/multi-basic-settings")
 
     def set_multi_basic_settings(self, clients: list) -> SetResponseType:
         """
@@ -137,14 +137,14 @@ class WLan(ApiGroup):
         )
 
     def host_list(self) -> GetResponseType:
-        hosts = self._session.get("wlan/host-list")
+        hosts = self._get_dict("wlan/host-list")
         # Make sure Hosts->Host is a list
         # It may be returned as a single dict if only one is associated,
         # as well as sometimes None.
         return Tools.enforce_list_response(hosts, "Host")
 
     def handover_setting(self) -> GetResponseType:
-        return self._session.get("wlan/handover-setting")
+        return self._get_dict("wlan/handover-setting")
 
     def set_handover_setting(self, handover: int) -> SetResponseType:
         """
@@ -160,10 +160,10 @@ class WLan(ApiGroup):
         )
 
     def multi_switch_settings(self) -> GetResponseType:
-        return self._session.get("wlan/multi-switch-settings")
+        return self._get_dict("wlan/multi-switch-settings")
 
     def multi_macfilter_settings(self) -> GetResponseType:
-        return self._session.get("wlan/multi-macfilter-settings")
+        return self._get_dict("wlan/multi-macfilter-settings")
 
     def set_multi_macfilter_settings(self, clients: list) -> SetResponseType:
         """
@@ -179,10 +179,10 @@ class WLan(ApiGroup):
         )
 
     def multi_macfilter_settings_ex(self) -> GetResponseType:
-        return self._session.get("wlan/multi-macfilter-settings-ex")
+        return self._get_dict("wlan/multi-macfilter-settings-ex")
 
     def mac_filter(self) -> GetResponseType:
-        return self._session.get("wlan/mac-filter")
+        return self._get_dict("wlan/mac-filter")
 
     def set_mac_filter(self, hostname: str, mac: str) -> SetResponseType:
         return self._session.post_set(
@@ -196,13 +196,13 @@ class WLan(ApiGroup):
         )
 
     def oled_showpassword(self) -> GetResponseType:
-        return self._session.get("wlan/oled-showpassword")
+        return self._get_dict("wlan/oled-showpassword")
 
     def wps(self) -> GetResponseType:
-        return self._session.get("wlan/wps")
+        return self._get_dict("wlan/wps")
 
     def wps_appin(self) -> GetResponseType:
-        return self._session.get("wlan/wps-appin")
+        return self._get_dict("wlan/wps-appin")
 
     def set_wps_appin(self, wpsappintype: int = 0, wpsappin: int | None = None) -> SetResponseType:
         return self._session.post_set(
@@ -216,7 +216,7 @@ class WLan(ApiGroup):
         )
 
     def wps_pbc(self) -> GetResponseType:
-        return self._session.get("wlan/wps-pbc")
+        return self._get_dict("wlan/wps-pbc")
 
     def set_wps_pbc(self, wpsmode: int = 1, ssidindex: int = 0) -> SetResponseType:
         return self._session.post_set(
@@ -230,34 +230,34 @@ class WLan(ApiGroup):
         )
 
     def wps_switch(self) -> GetResponseType:
-        return self._session.get("wlan/wps-switch")
+        return self._get_dict("wlan/wps-switch")
 
     def set_wps_switch(self, appinenable: int) -> SetResponseType:
         return self._session.post_set("wlan/wps-switch", OrderedDict((("appinenable", appinenable),)))
 
     def status_switch_settings(self) -> GetResponseType:
-        return self._session.get("wlan/status-switch-settings")
+        return self._get_dict("wlan/status-switch-settings")
 
     def wifiprofile(self) -> GetResponseType:
         """
         Endpoint found by reverse engineering B310s-22 firmware, unknown usage, probably not implemented by Huawei
         :return:
         """
-        return self._session.get("wlan/wifiprofile")
+        return self._get_dict("wlan/wifiprofile")
 
     def wififrequence(self) -> GetResponseType:
         """
         Endpoint found by reverse engineering B310s-22 firmware, unknown usage, probably not implemented by Huawei
         :return:
         """
-        return self._session.get("wlan/wififrequence")
+        return self._get_dict("wlan/wififrequence")
 
     def wifiscanresult(self) -> GetResponseType:
         """
         Endpoint found by reverse engineering B310s-22 firmware, unknown usage, probably not implemented by Huawei
         :return:
         """
-        return self._session.get("wlan/wifiscanresult")
+        return self._get_dict("wlan/wifiscanresult")
 
     def wifi_guest_network_switch(self, status: bool) -> SetResponseType:
         """
@@ -298,10 +298,10 @@ class WLan(ApiGroup):
         return self.save_wlan_settings(items)
 
     def wlandbho(self) -> GetResponseType:
-        return self._session.get("wlan/wlandbho")
+        return self._get_dict("wlan/wlandbho")
 
     def wlan_guide_settings(self) -> GetResponseType:
-        return self._session.get("wlan/wlan-guide-settings")
+        return self._get_dict("wlan/wlan-guide-settings")
 
     def set_wlan_guide_settings(self, ssid: str, wpa_psk: str, current_password: str, new_password: str) -> SetResponseType:
         ssids = self.wlan_guide_settings()["Ssids"]["Ssid"]
@@ -323,10 +323,10 @@ class WLan(ApiGroup):
         return self._session.post_set("wlan/wlan-guide-settings", data, refresh_csrf=True, is_encrypted=True)
 
     def wlanintelligent(self) -> GetResponseType:
-        return self._session.get("wlan/wlanintelligent")
+        return self._get_dict("wlan/wlanintelligent")
 
     def guesttime_setting(self) -> GetResponseType:
-        return self._session.get("wlan/guesttime-setting")
+        return self._get_dict("wlan/guesttime-setting")
 
     def filter_mac_addresses(self, mac_list: list[str], hostname_list: list[str], ssid_index: str = "0", filter_status: str = "2") -> SetResponseType:
         """

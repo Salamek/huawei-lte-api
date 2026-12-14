@@ -22,7 +22,7 @@ class Net(ApiGroup):
         >>> current_plmn = net.current_plmn()
         >>> print(current_plmn)
         """
-        return self._session.get("net/current-plmn")
+        return self._get_dict("net/current-plmn")
 
     def net_mode(self) -> GetResponseType:
         """
@@ -35,7 +35,7 @@ class Net(ApiGroup):
         >>> net_mode = net.net_mode()
         >>> print(net_mode)
         """
-        return self._session.get("net/net-mode")
+        return self._get_dict("net/net-mode")
 
     def set_net_mode(self, lteband: str | int, networkband: int | str, networkmode: NetworkModeEnum | str) -> SetResponseType:
         """
@@ -78,7 +78,7 @@ class Net(ApiGroup):
         >>> network_info = net.network()
         >>> print(network_info)
         """
-        return self._session.get("net/network")
+        return self._get_dict("net/network")
 
     def set_network(self, networkmode: str, networkband: str) -> SetResponseType:
         """
@@ -114,7 +114,7 @@ class Net(ApiGroup):
         >>> registration_status = net.register()
         >>> print(registration_status)
         """
-        return self._session.get("net/register")
+        return self._get_dict("net/register")
 
     def set_register(self, mode: str, plmn: str, rat: str) -> SetResponseType:
         """
@@ -152,7 +152,7 @@ class Net(ApiGroup):
         >>> net_mode_list = net.net_mode_list()
         >>> print(net_mode_list)
         """
-        return self._session.get("net/net-mode-list")
+        return self._get_dict("net/net-mode-list")
 
     def plmn_list(self) -> GetResponseType:
         """
@@ -165,7 +165,7 @@ class Net(ApiGroup):
         >>> plmn_list = net.plmn_list()
         >>> print(plmn_list)
         """
-        return self._session.get("net/plmn-list")
+        return self._get_dict("net/plmn-list")
 
     def net_feature_switch(self) -> GetResponseType:
         """
@@ -178,7 +178,7 @@ class Net(ApiGroup):
         >>> feature_switch_status = net.net_feature_switch()
         >>> print(feature_switch_status)
         """
-        return self._session.get("net/net-feature-switch")
+        return self._get_dict("net/net-feature-switch")
 
     def cell_info(self) -> GetResponseType:
         """
@@ -191,7 +191,7 @@ class Net(ApiGroup):
         >>> cell_info = net.cell_info()
         >>> print(cell_info)
         """
-        return self._session.get("net/cell-info")
+        return self._get_dict("net/cell-info")
 
     def csps_state(self) -> GetResponseType:
         """
@@ -204,7 +204,7 @@ class Net(ApiGroup):
         >>> csps_state = net.csps_state()
         >>> print(csps_state)
         """
-        return self._session.get("net/csps_state")
+        return self._get_dict("net/csps_state")
 
     def reconnect(self) -> SetResponseType:
         """

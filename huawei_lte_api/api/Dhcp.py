@@ -78,7 +78,7 @@ class Dhcp(ApiGroup):
         >>> settings = dhcp.settings()
         >>> print(settings)
         """
-        return DhcpSettings.from_dict(self._session.get("dhcp/settings"))
+        return DhcpSettings.from_dict(self._get_dict("dhcp/settings"))
 
     def feature_switch(self) -> GetResponseType:
         """
@@ -91,7 +91,7 @@ class Dhcp(ApiGroup):
         >>> feature_switch = dhcp.feature_switch()
         >>> print(feature_switch)
         """
-        return self._session.get("dhcp/feature-switch")
+        return self._get_dict("dhcp/feature-switch")
 
     def dhcp_host_info(self) -> GetResponseType:
         """
@@ -106,7 +106,7 @@ class Dhcp(ApiGroup):
         >>> host_info = dhcp.dhcp_host_info()
         >>> print(host_info)
         """
-        return self._session.get("dhcp/dhcp-host-info")
+        return self._get_dict("dhcp/dhcp-host-info")
 
     def static_arp_info(self) -> GetResponseType:
         """
@@ -118,7 +118,7 @@ class Dhcp(ApiGroup):
 
         :return: Static ARP information.
         """
-        return self._session.get("dhcp/static-arp-info")
+        return self._get_dict("dhcp/static-arp-info")
 
     def static_addr_info(self) -> GetResponseType:
         """
@@ -133,7 +133,7 @@ class Dhcp(ApiGroup):
         >>> static_info = dhcp.static_addr_info()
         >>> print(static_info)
         """
-        return self._session.get("dhcp/static-addr-info")
+        return self._get_dict("dhcp/static-addr-info")
 
     def set_settings(self, settings: DhcpSettings) -> SetResponseType:
         """Write DHCP settings to the router.

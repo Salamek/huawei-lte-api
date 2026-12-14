@@ -4,4 +4,4 @@ from huawei_lte_api.Session import GetResponseType
 
 class TimeRule(ApiGroup):
     def timerule(self) -> GetResponseType:
-        return self._session.get("timerule/timerule")
+        return self._get_dict("timerule/timerule")

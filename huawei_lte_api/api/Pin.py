@@ -20,7 +20,7 @@ class Pin(ApiGroup):
         >>> pin_status = pin.status()
         >>> print(pin_status)
         """
-        return self._session.get("pin/status")
+        return self._get_dict("pin/status")
 
     def simlock(self) -> GetResponseType:
         """
@@ -33,7 +33,7 @@ class Pin(ApiGroup):
         >>> simlock_status = pin.simlock()
         >>> print(simlock_status)
         """
-        return self._session.get("pin/simlock")
+        return self._get_dict("pin/simlock")
 
     def save_pin(self) -> GetResponseType:
         """
@@ -46,7 +46,7 @@ class Pin(ApiGroup):
         >>> save_pin_response = pin.save_pin()
         >>> print(save_pin_response)
         """
-        return self._session.get("pin/save-pin")
+        return self._get_dict("pin/save-pin")
 
     def operate(self, operate_type: str = "0", current_pin: str | None = None, new_pin: str | None = None, puk_code: str | None = None) -> SetResponseType:
         """
