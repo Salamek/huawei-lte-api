@@ -75,6 +75,14 @@ class DialUp(ApiGroup):
         """
         return self._session.get("dialup/auto-apn")
 
+    def apn_retry(self) -> GetResponseType:
+        """
+        Get APN retry status.
+
+        :return: APN retry status.
+        """
+        return self._session.get("dialup/apn-retry")
+
     def dial(self) -> SetResponseType:
         """
         Initiate a dial-up connection.

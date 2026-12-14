@@ -27,6 +27,12 @@ class System(ApiGroup):
             self._session.get("system/onlinestate", {"devid": devid}),
         )
 
+    def topology(self) -> list[GetResponseType]:
+        return cast(
+            "list[GetResponseType]",
+            self._session.get("system/topology"),
+        )
+
     def hostinfo(self) -> list[GetResponseType]:
         return cast(
             "list[GetResponseType]",

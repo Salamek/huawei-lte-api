@@ -42,6 +42,7 @@ you can use this to simply send SMS, get information about your internet usage, 
 * Huawei 5G CPE Pro 2 (H122-373)
 * Huawei 5G CPE Pro (H112-372)
 * Huawei 5G CPE6 (H165-383)
+* Huawei 5G CPE C7 (H173-381)
 
 (probably will work for other Huawei LTE devices too)
 

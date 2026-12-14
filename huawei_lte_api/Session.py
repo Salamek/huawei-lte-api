@@ -136,7 +136,7 @@ class Session:
         return cesu8_encode(xmltodict.unparse(wrapped_in_request))
 
     @staticmethod
-    def _process_response_data(response: requests.Response) -> dict:
+    def _process_response_data(response: requests.Response) -> dict | list:
         data = response.content
 
         is_json = None
@@ -158,7 +158,16 @@ class Session:
             is_json = True
 
         if is_json:
-            return json.loads(data)
+            # Some endpoints (e.g. voice/* on devices without voice support)
+            # reply 200 with a JSON content type but an empty body.
+            if not data.strip():
+                return {}
+            try:
+                return json.loads(data)
+            except (json.JSONDecodeError, UnicodeDecodeError):
+                if response.history:
+                    return {"error": {"code": ResponseCodeEnum.ERROR_SYSTEM_NO_SUPPORT, "message": ""}}
+                # Fall through and try XML parsing below.
 
         # In some cases unsupported methods, e.g. in config namespace,
         # respond with a redirect to the home page, which may not
@@ -173,7 +182,11 @@ class Session:
             raise
 
     @staticmethod
-    def _check_response_status(data: dict) -> dict | str:
+    def _check_response_status(data: dict | list) -> dict | list | str:
+        # A few endpoints (e.g. system/HostInfo, system/onlinestate) return a
+        # bare JSON array instead of an object; pass it through untouched.
+        if isinstance(data, list):
+            return data
         error_code_to_message = {
             ResponseCodeEnum.ERROR_SYSTEM_BUSY.value: "System busy",
             ResponseCodeEnum.ERROR_SYSTEM_NO_RIGHTS.value: "No rights (needs login)",

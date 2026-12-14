@@ -108,6 +108,18 @@ class Dhcp(ApiGroup):
         """
         return self._session.get("dhcp/dhcp-host-info")
 
+    def static_arp_info(self) -> GetResponseType:
+        """
+        Get static ARP bindings.
+
+        This is the endpoint newer Web UIs (e.g. 5G CPE on WebUI 6) use for
+        DHCP static address bindings; ``dhcp_host_info`` above originates
+        from older firmware.
+
+        :return: Static ARP information.
+        """
+        return self._session.get("dhcp/static-arp-info")
+
     def static_addr_info(self) -> GetResponseType:
         """
         Get static address information.
