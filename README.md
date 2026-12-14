@@ -41,6 +41,7 @@ you can use this to simply send SMS, get information about your internet usage, 
 #### 5G Routers:
 * Huawei 5G CPE Pro 2 (H122-373)
 * Huawei 5G CPE Pro (H112-372)
+* Huawei 5G CPE 5s (H153-381) — [Home Assistant may display 4G instead of 5G](https://github.com/Salamek/huawei-lte-api/issues/265)
 * Huawei 5G CPE6 (H165-383)
 * Huawei 5G CPE C7 (H173-381)
 
