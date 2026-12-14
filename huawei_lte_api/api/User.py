@@ -239,7 +239,10 @@ class User(ApiGroup):
             return True
 
         password_type = PasswordTypeEnum(int(state_login.get("password_type", 0)))
-        if password_type == PasswordTypeEnum.SHA256 and password:
+        # The B310s-22 can return a SCRAM challenge even when its WebUI selects legacy login.
+        extern_password_type = state_login.get("extern_password_type")
+        use_scram = str(extern_password_type) == "1" if extern_password_type is not None else password_type == PasswordTypeEnum.SHA256
+        if use_scram and password:
             try:
                 return self._login_scram(username, password)
             except _ScramUnavailableError:

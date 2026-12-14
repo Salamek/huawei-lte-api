@@ -17,14 +17,25 @@ from huawei_lte_api.Session import Session
 from tests.test_session import make_response
 
 
-def make_user() -> tuple[User, Mock]:
+def make_user(extern_password_type: int | None = None) -> tuple[User, Mock]:
     http = Mock(spec=requests.Session)
+    extra = "" if extern_password_type is None else f"<extern_password_type>{extern_password_type}</extern_password_type>"
     http.get.side_effect = [
         make_response(b'<meta name="csrf_token" content="initial-token">'),
-        make_response(b"<response><State>-1</State><password_type>4</password_type></response>"),
+        make_response(f"<response><State>-1</State><password_type>4</password_type>{extra}</response>".encode()),
         make_response(b'<meta name="csrf_token" content="reloaded-token">'),
     ]
     return User(Session("http://router", requests_session=cast("requests.Session", http))), http
+
+
+def test_extern_password_type_zero_skips_scram_probe() -> None:
+    user, http = make_user(extern_password_type=0)
+    http.post.return_value = make_response(b"<response>OK</response>")
+
+    assert user.login("admin", "pw") is True
+    http.post.assert_called_once()
+    assert http.post.call_args.args[0] == "http://router/api/user/login"
+    assert int(xmltodict.parse(http.post.call_args.kwargs["data"])["request"]["password_type"]) == 4
 
 
 @pytest.mark.parametrize(
@@ -110,8 +121,9 @@ def test_challenge_login_error_preserves_specialized_exception() -> None:
     assert http.post.call_count == 1
 
 
-def test_scram_round_trip_sends_proof_and_rotates_tokens() -> None:
-    user, http = make_user()
+@pytest.mark.parametrize("extern_password_type", [None, 1])
+def test_scram_round_trip_sends_proof_and_rotates_tokens(extern_password_type: int | None) -> None:
+    user, http = make_user(extern_password_type)
     first_nonce = ""
 
     def post(url: str, *, data: bytes, headers: dict[str, str], timeout: object) -> requests.Response:
