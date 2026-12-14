@@ -9,7 +9,7 @@ you can use this to simply send SMS, get information about your internet usage, 
 
 ## Tested on:
 #### 3G/LTE Routers:
-* Huawei B310s-22
+* Huawei B310s-22 (tested with firmware `21.311.06.03.55` and `21.329.01.01.55`)
 * Huawei B311-221
 * Huawei B315s-22
 * Huawei B525s-23a
@@ -177,6 +177,29 @@ without sending a request.
 ## Code examples
 
 Some code [examples](examples/) are in [/examples](examples/)  folder
+
+### Local firmware update
+
+We tested [firmware_update.py](examples/firmware_update.py) on a Huawei B310s-22
+(hardware `WL1B310FM03`), upgrading from `21.311.06.03.55` to `21.329.01.01.55`.
+
+From the repository root, preview a local `.bin` or `.zip` file without uploading it:
+
+```sh
+python -m examples.firmware_update http://192.168.8.1/ firmware.BIN
+```
+
+The script prompts for the router password and shows the model, installed firmware,
+update status, file name and size. It does **not** verify the package's authenticity
+or compatibility with your hardware.
+
+**Uploading can immediately start installation and reboot the router.** Verify the
+package for your exact device first. To proceed, append `--upload` to the command
+and type `INSTALL` when prompted. Keep the router powered throughout the update.
+
+If the connection drops during upload, the script checks the update status without
+resending the file. If the outcome is unclear, check the installed version in the
+WebUI before attempting another upload.
 
 ### Monitoring
 
