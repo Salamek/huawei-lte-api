@@ -376,7 +376,7 @@ def test_user_login_maps_authentication_errors(code: LoginErrorEnum, expected_ex
     assert exc_info.value.code == code.value
 
 
-def test_connection_uses_url_credentials_but_removes_them_from_requests() -> None:
+def make_authenticated_connection() -> tuple[Connection, Mock]:
     requests_session = Mock(spec=requests.Session)
     requests_session.get.side_effect = [
         make_response(b'<meta name="csrf_token" content="csrf-token">'),
@@ -384,7 +384,12 @@ def test_connection_uses_url_credentials_but_removes_them_from_requests() -> Non
     ]
     requests_session.post.return_value = make_response(b"<response>OK</response>")
 
-    Connection("http://admin:secret@router", requests_session=cast("requests.Session", requests_session))
+    connection = Connection("http://admin:secret@router", requests_session=cast("requests.Session", requests_session))
+    return connection, requests_session
+
+
+def test_connection_uses_url_credentials_but_removes_them_from_requests() -> None:
+    _, requests_session = make_authenticated_connection()
 
     assert requests_session.get.call_args_list[0].args[0] == "http://router/"
     assert requests_session.get.call_args_list[1].args[0] == "http://router/api/user/state-login"
@@ -392,3 +397,32 @@ def test_connection_uses_url_credentials_but_removes_them_from_requests() -> Non
     assert login_request.args[0] == "http://router/api/user/login"
     assert b"<Username>admin</Username>" in login_request.kwargs["data"]
     assert b"<Password>c2VjcmV0</Password>" in login_request.kwargs["data"]
+
+
+def test_cleanup_ignores_wrong_session_token_but_explicit_logout_raises() -> None:
+    connection, http = make_authenticated_connection()
+    http.post.return_value = make_response(b"<error><code>125003</code></error>")
+
+    with pytest.raises(ResponseErrorWrongSessionToken):
+        User(connection).logout()
+    connection.close()
+
+
+def test_logout_with_wrong_session_token_preserves_original_exception() -> None:
+    connection, http = make_authenticated_connection()
+    http.post.return_value = make_response(b"<error><code>125003</code></error>")
+    original = RuntimeError("application error")
+
+    with pytest.raises(RuntimeError) as exc_info, connection:
+        raise original
+
+    assert exc_info.value is original
+    assert http.post.call_args.args[0] == "http://router/api/user/logout"
+
+
+def test_cleanup_propagates_unexpected_logout_errors() -> None:
+    connection, http = make_authenticated_connection()
+    http.post.return_value = make_response(b"<error><code>100004</code></error>")
+
+    with pytest.raises(ResponseErrorSystemBusyException):
+        connection.close()

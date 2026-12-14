@@ -23,6 +23,7 @@ from huawei_lte_api.exceptions import (
     ResponseErrorException,
     ResponseErrorLoginRequiredException,
     ResponseErrorNotSupportedException,
+    ResponseErrorWrongSessionToken,
 )
 
 if TYPE_CHECKING:
@@ -98,7 +99,7 @@ class UserSession:
         self.user.login(username, password, force_new_login=True)
 
     def close(self) -> None:
-        with contextlib.suppress(ResponseErrorLoginRequiredException, ResponseErrorNotSupportedException):
+        with contextlib.suppress(ResponseErrorLoginRequiredException, ResponseErrorNotSupportedException, ResponseErrorWrongSessionToken):
             self.user.logout()
 
     def __enter__(self) -> UserSession:
