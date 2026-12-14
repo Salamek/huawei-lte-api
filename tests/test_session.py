@@ -2,9 +2,12 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import json
+from codecs import BOM_UTF8
 from io import BytesIO
 from typing import cast
 from unittest.mock import Mock
+from xml.parsers.expat import ExpatError
 
 import pytest
 import requests
@@ -118,6 +121,7 @@ def test_get_converts_cesu8_in_xml_response() -> None:
         (b'{"response": {"State": 1}}', "application/json; charset=UTF-8"),
         (b'{"response": {"State": 1}}', "application/problem+json"),
         (b'{"response": {"State": 1}}', "text/html"),
+        (BOM_UTF8 + b'  {"response": {"State": 1}}', "application/xml"),
     ],
 )
 def test_process_response_data_detects_json(content: bytes, content_type: str) -> None:
@@ -126,8 +130,32 @@ def test_process_response_data_detects_json(content: bytes, content_type: str) -
     assert Session._process_response_data(response) == {"response": {"State": 1}}  # noqa: SLF001
 
 
-def test_process_response_data_handles_empty_response() -> None:
-    assert Session._process_response_data(make_response(b"")) == {}  # noqa: SLF001
+def test_process_response_data_detects_xml_despite_json_header() -> None:
+    response = make_response(
+        BOM_UTF8 + b'  <?xml version="1.0"?><response>OK</response>',
+        response_headers={"Content-Type": "application/json"},
+    )
+    assert Session._process_response_data(response) == {"response": "OK"}  # noqa: SLF001
+
+
+@pytest.mark.parametrize(
+    ("content", "expected"),
+    [(b"false", False), (b"1000", 1000), (b"1.5", 1.5), (b'"OK"', "OK"), (b"null", None)],
+)
+def test_json_primitives_pass_through_status_check(content: bytes, expected: object) -> None:
+    data = Session._process_response_data(make_response(content))  # noqa: SLF001
+    assert Session._check_response_status(data) == expected  # noqa: SLF001
+
+
+@pytest.mark.parametrize(("content", "error"), [(b"plain text", json.JSONDecodeError), (b"<response>", ExpatError)])
+def test_invalid_response_raises_parse_error(content: bytes, error: type[Exception]) -> None:
+    with pytest.raises(error):
+        Session._process_response_data(make_response(content))  # noqa: SLF001
+
+
+@pytest.mark.parametrize("content", [b"", b" \n\t", BOM_UTF8])
+def test_process_response_data_handles_empty_response(content: bytes) -> None:
+    assert Session._process_response_data(make_response(content)) == {}  # noqa: SLF001
 
 
 def test_process_response_data_handles_empty_json_body() -> None:
@@ -146,9 +174,10 @@ def test_check_response_status_passes_through_list_root() -> None:
     assert Session._check_response_status([{"ID": "1"}]) == [{"ID": "1"}]  # noqa: SLF001
 
 
-def test_process_response_data_maps_invalid_redirect_to_not_supported() -> None:
+@pytest.mark.parametrize("content", [b"<html>not valid XML", b"not JSON"])
+def test_process_response_data_maps_invalid_redirect_to_not_supported(content: bytes) -> None:
     redirect = make_response(b"", response_headers={"Location": "/html/home.html"})
-    response = make_response(b"<html>not valid XML", history=[redirect])
+    response = make_response(content, history=[redirect])
 
     data = Session._process_response_data(response)  # noqa: SLF001
 

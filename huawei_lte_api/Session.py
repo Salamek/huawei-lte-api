@@ -4,9 +4,10 @@ import json
 import logging
 import re
 import urllib.parse
-from email.message import EmailMessage
-from typing import TYPE_CHECKING, Any, Callable, TypeVar, cast
+from codecs import BOM_UTF8
+from typing import TYPE_CHECKING, Any, Callable, TypeVar, Union, cast
 from urllib.parse import urlparse, urlunparse
+from xml.parsers.expat import ExpatError
 
 import requests
 import xmltodict
@@ -31,6 +32,7 @@ _LOGGER = logging.getLogger(__name__)
 T = TypeVar("T")
 GetResponseType = dict[str, Any]
 SetResponseType = str
+ResponseData = Union[dict, list, str, int, float, bool, None]
 
 
 def _try_or_reload_and_retry(fn: Callable[..., T]) -> Callable[..., T]:
@@ -136,57 +138,27 @@ class Session:
         return cesu8_encode(xmltodict.unparse(wrapped_in_request))
 
     @staticmethod
-    def _process_response_data(response: requests.Response) -> dict | list:
-        data = response.content
+    def _process_response_data(response: requests.Response) -> ResponseData:
+        data = response.content.removeprefix(BOM_UTF8).strip()
+        if not data:
+            return {}
 
-        is_json = None
-        content_type = response.headers.get("Content-Type")
-        if content_type:
-            # Weed out Content-Type parameters with EmailMessage
-            # (cgi.parse_header is deprecated as of Python 3.11)
-            msg = EmailMessage()
-            msg["Content-Type"] = content_type
-            content_type = msg.get_content_type()
-            if content_type.endswith(("/json", "+json")):
-                is_json = True
-            elif content_type.endswith(("/xml", "+xml")):
-                is_json = False
-            # Others are not conclusive, e.g. text/html may have JSON or XML
-
-        # Resort to content sniffing if Content-Type wasn't conclusive
-        if is_json is None and data and data[0:1] in (b"{", b"["):
-            is_json = True
-
-        if is_json:
-            # Some endpoints (e.g. voice/* on devices without voice support)
-            # reply 200 with a JSON content type but an empty body.
-            if not data.strip():
-                return {}
-            try:
-                return json.loads(data)
-            except (json.JSONDecodeError, UnicodeDecodeError):
-                if response.history:
-                    return {"error": {"code": ResponseCodeEnum.ERROR_SYSTEM_NO_SUPPORT, "message": ""}}
-                # Fall through and try XML parsing below.
-
-        # In some cases unsupported methods, e.g. in config namespace,
-        # respond with a redirect to the home page, which may not
-        # parse as XML (even though it's labeled XHTML). Try to detect
-        # such cases, and return a generated "not supported" error
-        # instead of letting the XML parse error pass through.
+        # Firmware doesn't reliably label XML and JSON responses.
         try:
-            return xmltodict.parse(cesu8_fix(data), dict_constructor=dict) if data else {}
-        except:
+            if data.startswith(b"<"):
+                return xmltodict.parse(cesu8_fix(data), dict_constructor=dict)
+            return json.loads(data)
+        except (ExpatError, json.JSONDecodeError, UnicodeDecodeError):
+            # Unsupported endpoints sometimes redirect to the HTML home page.
             if response.history:
                 return {"error": {"code": ResponseCodeEnum.ERROR_SYSTEM_NO_SUPPORT, "message": ""}}
             raise
 
     @staticmethod
-    def _check_response_status(data: dict | list) -> dict | list | str:
-        # A few endpoints (e.g. system/HostInfo, system/onlinestate) return a
-        # bare JSON array instead of an object; pass it through untouched.
-        if isinstance(data, list):
+    def _check_response_status(data: ResponseData) -> ResponseData:
+        if not isinstance(data, dict):
             return data
+
         error_code_to_message = {
             ResponseCodeEnum.ERROR_SYSTEM_BUSY.value: "System busy",
             ResponseCodeEnum.ERROR_SYSTEM_NO_RIGHTS.value: "No rights (needs login)",
