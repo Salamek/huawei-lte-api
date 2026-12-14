@@ -229,6 +229,24 @@ def test_check_response_status_maps_error_codes(code: ResponseCodeEnum, expected
     assert exc_info.value.code == code.value
 
 
+@pytest.mark.parametrize(
+    ("code", "expected"),
+    [
+        (-1, ResponseCodeEnum.ERROR_DEFAULT),
+        (100006, ResponseCodeEnum.ERROR_PARAMETER_ERROR),
+        (100007, ResponseCodeEnum.ERROR_SAVE_CONFIG_FILE_ERROR),
+        (100008, ResponseCodeEnum.ERROR_GET_CONFIG_FILE_ERROR),
+        (100009, ResponseCodeEnum.ERROR_WRITE_ERROR),
+    ],
+)
+def test_general_error_codes_remain_generic_exceptions(code: int, expected: ResponseCodeEnum) -> None:
+    with pytest.raises(ResponseErrorException) as exc_info:
+        Session._check_response_status({"error": {"code": str(code)}})  # noqa: SLF001
+
+    assert exc_info.type is ResponseErrorException
+    assert exc_info.value.code == expected
+
+
 def test_session_falls_back_to_token_endpoint() -> None:
     requests_session = Mock(spec=requests.Session)
     requests_session.get.side_effect = [
