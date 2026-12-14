@@ -12,6 +12,7 @@ from xml.parsers.expat import ExpatError
 import pytest
 import requests
 
+from huawei_lte_api.api.Sms import Sms
 from huawei_lte_api.api.User import User
 from huawei_lte_api.Connection import Connection
 from huawei_lte_api.enums.client import ResponseCodeEnum, TokenResolver
@@ -113,6 +114,30 @@ def test_get_converts_cesu8_in_xml_response() -> None:
     request = requests_session.get.call_args
     assert request.args[0] == "http://router/api/sms/message"
     assert request.kwargs["headers"] == {"__RequestVerificationToken": "csrf-token"}
+
+
+def test_sms_list_removes_invalid_xml_controls_without_losing_messages() -> None:
+    session, http = make_session()
+    http.post.return_value = make_response(
+        b"<response><Messages>"
+        b"<Message><Content>Missed call:\x0f\nToday\t12:00</Content></Message>"
+        b"<Message><Content>Hello \xed\xa0\xbd\xed\xb8\x80</Content></Message>"
+        b"</Messages></response>"
+    )
+
+    messages = Sms(session).get_sms_list()["Messages"]["Message"]
+
+    assert messages == [{"Content": "Missed call:\nToday\t12:00"}, {"Content": "Hello \U0001f600"}]
+
+
+def test_xml_preserves_valid_controls_and_normalizes_carriage_returns() -> None:
+    response = make_response(b"<response>A\x00\x08\tB\x0b\x0c\nC\x0e\x1f\rD\x7fE</response>")
+    assert Session._process_response_data(response) == {"response": "A\tB\nC\nD\x7fE"}  # noqa: SLF001
+
+
+def test_json_rejects_unescaped_control_characters() -> None:
+    with pytest.raises(json.JSONDecodeError):
+        Session._process_response_data(make_response(b'{"message":"a\x0fb"}'))  # noqa: SLF001
 
 
 @pytest.mark.parametrize(

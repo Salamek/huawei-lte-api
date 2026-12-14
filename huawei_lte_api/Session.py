@@ -72,6 +72,7 @@ def cesu8_encode(text: str) -> bytes:
 
 
 CESU8 = re.compile(b"\xed[\xa0-\xaf][\x80-\xbf]\xed[\xb0-\xbf][\x80-\xbf]")
+INVALID_XML_CONTROLS = re.compile(rb"[\x00-\x08\x0b\x0c\x0e-\x1f]")
 
 
 def cesu8_fix(blob: bytes) -> bytes:
@@ -148,6 +149,8 @@ class Session:
         # Firmware doesn't reliably label XML and JSON responses.
         try:
             if data.startswith(b"<"):
+                # Some routers embed raw control characters from SMS content in XML.
+                data = INVALID_XML_CONTROLS.sub(b"", data)
                 return xmltodict.parse(cesu8_fix(data), dict_constructor=dict)
             return json.loads(data)
         except (ExpatError, json.JSONDecodeError, UnicodeDecodeError):
