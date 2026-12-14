@@ -337,9 +337,8 @@ class Session:
         prefix: str = "api",
     ) -> str:
         if self.request_verification_tokens:
-            if data is None:
-                data = {}
-            data["csrf_token"] = self.request_verification_tokens[0]
+            # The local update form sends the prefixed token before the other fields.
+            data = {"csrf_token": f"csrf:{self.request_verification_tokens[0]}", **(data or {})}
 
         response = self.requests_session.post(
             self._build_final_url(endpoint, prefix),

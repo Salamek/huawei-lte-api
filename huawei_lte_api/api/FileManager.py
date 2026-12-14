@@ -23,7 +23,7 @@ class FileManager(ApiGroup):
         return self._session.post_file(
             "filemanager/upload",
             {
-                "uploadfile": uploadfile,
+                "uploadfile": (uploadfile_name_path.name, uploadfile, "application/octet-stream"),
             },
             {
                 "cur_path": f"OU:{uploadfile_name_path.name}",
