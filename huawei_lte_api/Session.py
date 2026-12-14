@@ -229,6 +229,7 @@ class Session:
 
         # Lets try to parse csrf_token from homepage html head meta[name="csrf_token"]
         response = self.requests_session.get(self.url, timeout=self.timeout)
+        response.raise_for_status()
 
         csrf_tokens = self.csrf_re.findall(response.content.decode("UTF-8"))
         if csrf_tokens:
@@ -370,6 +371,7 @@ class Session:
             headers=headers,
             timeout=self.timeout,
         )
+        response.raise_for_status()
 
         return cast("dict", self._check_response_status(self._process_response_data(response)))
 

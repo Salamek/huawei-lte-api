@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+from io import BytesIO
 from typing import cast
 from unittest.mock import Mock
 
@@ -69,6 +70,31 @@ def test_post_set_sends_cesu8_xml_and_updates_csrf_token() -> None:
     assert request.kwargs["timeout"] == 5
     assert b"A &amp; &lt; \xed\xa0\xbd\xed\xb8\x80" in request.kwargs["data"]
     assert session.request_verification_tokens == ["csrf-token", "next-token"]
+
+
+def test_homepage_http_error_stops_token_discovery() -> None:
+    requests_session = Mock(spec=requests.Session)
+    response = requests.Response()
+    response.status_code = 403
+    response.raw = BytesIO(b"Forbidden")
+    requests_session.get.return_value = response
+
+    with pytest.raises(requests.HTTPError, match="403"):
+        Session("http://router", requests_session=cast("requests.Session", requests_session))
+
+    requests_session.get.assert_called_once()
+
+
+def test_get_raises_http_error_for_empty_json_error_response() -> None:
+    session, requests_session = make_session()
+    response = requests.Response()
+    response.status_code = 500
+    response.raw = BytesIO()
+    response.headers["Content-Type"] = "application/json"
+    requests_session.get.return_value = response
+
+    with pytest.raises(requests.HTTPError, match="500"):
+        session.get("device/information")
 
 
 def test_get_converts_cesu8_in_xml_response() -> None:
