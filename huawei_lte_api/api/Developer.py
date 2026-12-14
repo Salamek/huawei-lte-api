@@ -1,3 +1,7 @@
+from http import HTTPStatus
+
+from requests import HTTPError
+
 from huawei_lte_api.ApiGroup import ApiGroup
 from huawei_lte_api.exceptions import ResponseErrorNotSupportedException
 from huawei_lte_api.Session import GetResponseType
@@ -32,4 +36,8 @@ class Developer(ApiGroup):
         try:
             return self._get_dict("developer/atport-status")
         except ResponseErrorNotSupportedException:
-            return self._get_dict("app/atport-status")
+            pass
+        except HTTPError as exc:
+            if exc.response is None or exc.response.status_code != HTTPStatus.NOT_FOUND:
+                raise
+        return self._get_dict("app/atport-status")

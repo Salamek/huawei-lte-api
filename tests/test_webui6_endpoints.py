@@ -4,6 +4,7 @@ from typing import Any, cast
 from unittest.mock import Mock
 
 import pytest
+import requests
 
 from huawei_lte_api.api.Developer import Developer
 from huawei_lte_api.api.Device import Device
@@ -71,3 +72,26 @@ def test_atport_status_falls_back_to_app_endpoint() -> None:
 
     assert group.atport_status() == {"ok": True}
     assert [call.args[0] for call in session.get.call_args_list] == ["developer/atport-status", "app/atport-status"]
+
+
+def test_atport_status_falls_back_on_http_404() -> None:
+    group, session = make_group(Developer)
+    response = requests.Response()
+    response.status_code = 404
+    session.get.side_effect = [requests.HTTPError(response=response), {"ok": True}]
+
+    assert group.atport_status() == {"ok": True}
+    assert [call.args[0] for call in session.get.call_args_list] == ["developer/atport-status", "app/atport-status"]
+
+
+@pytest.mark.parametrize("status", [403, 500])
+def test_atport_status_propagates_other_http_errors(status: int) -> None:
+    group, session = make_group(Developer)
+    response = requests.Response()
+    response.status_code = status
+    session.get.side_effect = requests.HTTPError(response=response)
+
+    with pytest.raises(requests.HTTPError) as exc:
+        group.atport_status()
+    assert exc.value.response is response
+    session.get.assert_called_once_with("developer/atport-status", params=None, prefix="api")
