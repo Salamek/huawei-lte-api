@@ -14,7 +14,7 @@ import requests
 
 from huawei_lte_api.api.User import User
 from huawei_lte_api.Connection import Connection
-from huawei_lte_api.enums.client import ResponseCodeEnum
+from huawei_lte_api.enums.client import ResponseCodeEnum, TokenResolver
 from huawei_lte_api.enums.user import LoginErrorEnum, PasswordTypeEnum
 from huawei_lte_api.exceptions import (
     LoginErrorAlreadyLoginException,
@@ -215,6 +215,61 @@ def test_session_falls_back_to_token_endpoint() -> None:
 
     assert session.request_verification_tokens == ["fallback-token"]
     assert requests_session.get.call_args_list[1].args[0] == "http://router/api/webserver/token"
+
+
+def test_auto_tries_ses_tok_info_only_after_unsupported_token_endpoint() -> None:
+    http = Mock(spec=requests.Session)
+    http.get.side_effect = [
+        make_response(b"<html></html>"),
+        make_response(b"<error><code>100002</code></error>"),
+        make_response(b"<response><TokInfo>fallback</TokInfo></response>"),
+    ]
+
+    session = Session("http://router", requests_session=cast("requests.Session", http))
+
+    assert session.request_verification_tokens == ["fallback"]
+    assert [call.args[0] for call in http.get.call_args_list] == [
+        "http://router/",
+        "http://router/api/webserver/token",
+        "http://router/api/webserver/SesTokInfo",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("resolver", "path", "body"),
+    [
+        (TokenResolver.HTML, "", b'<meta name="csrf_token" content="fresh">'),
+        (TokenResolver.WEB_SERVER_TOKEN, "api/webserver/token", b"<response><token>fresh</token></response>"),
+        (TokenResolver.SES_TOK_INFO, "api/webserver/SesTokInfo", b"<response><TokInfo>fresh</TokInfo></response>"),
+    ],
+)
+def test_connection_uses_only_selected_token_source_on_init_and_reload(resolver: TokenResolver, path: str, body: bytes) -> None:
+    http = Mock(spec=requests.Session)
+    http.get.return_value = make_response(body)
+    connection = Connection("http://router", requests_session=cast("requests.Session", http), token_resolver=resolver)
+    assert connection.request_verification_tokens == ["fresh"]
+
+    connection.reload()
+
+    assert connection.request_verification_tokens == ["fresh"]
+    assert [call.args[0] for call in http.get.call_args_list] == [f"http://router/{path}"] * 2
+
+
+@pytest.mark.parametrize(
+    ("resolver", "body", "error"),
+    [
+        (TokenResolver.HTML, b"<html></html>", ValueError),
+        (TokenResolver.SES_TOK_INFO, b"<response><TokInfo/></response>", ValueError),
+        (TokenResolver.WEB_SERVER_TOKEN, b"<error><code>100002</code></error>", ResponseErrorNotSupportedException),
+        (TokenResolver.SES_TOK_INFO, b"<error><code>125002</code></error>", ResponseErrorLoginCsrfException),
+    ],
+)
+def test_explicit_resolver_does_not_retry_or_fall_back(resolver: TokenResolver, body: bytes, error: type[Exception]) -> None:
+    http = Mock(spec=requests.Session)
+    http.get.return_value = make_response(body)
+    with pytest.raises(error):
+        Session("http://router", requests_session=cast("requests.Session", http), token_resolver=resolver)
+    http.get.assert_called_once()
 
 
 def test_csrf_error_reloads_session_and_retries_once() -> None:

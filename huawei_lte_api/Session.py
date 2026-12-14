@@ -12,7 +12,7 @@ from xml.parsers.expat import ExpatError
 import requests
 import xmltodict
 
-from huawei_lte_api.enums.client import ResponseCodeEnum
+from huawei_lte_api.enums.client import ResponseCodeEnum, TokenResolver
 from huawei_lte_api.exceptions import (
     RequestFormatException,
     ResponseErrorException,
@@ -94,7 +94,9 @@ class Session:
         url: str,
         timeout: float | tuple[float, float] | None = None,
         requests_session: requests.Session | None = None,
+        token_resolver: TokenResolver = TokenResolver.AUTO,
     ) -> None:
+        self.token_resolver = TokenResolver(token_resolver)
         self.request_verification_tokens = []
         # Auth info embedded in the URL may reportedly cause problems, strip it
         parsed_url = urlparse(url)
@@ -196,21 +198,38 @@ class Session:
         return response if response is not None else {}
 
     def _initialize_csrf_tokens_and_session(self) -> None:
-        # Reset
         self.request_verification_tokens = []
+        resolver = self.token_resolver
 
-        # Lets try to parse csrf_token from homepage html head meta[name="csrf_token"]
-        response = self.requests_session.get(self.url, timeout=self.timeout)
-        response.raise_for_status()
+        if resolver in (TokenResolver.AUTO, TokenResolver.HTML):
+            response = self.requests_session.get(self.url, timeout=self.timeout)
+            response.raise_for_status()
+            self.request_verification_tokens = self.csrf_re.findall(response.content.decode("UTF-8"))
+            if self.request_verification_tokens:
+                return
+            if resolver is TokenResolver.HTML:
+                msg = "No CSRF tokens found in the router homepage"
+                raise ValueError(msg)
 
-        csrf_tokens = self.csrf_re.findall(response.content.decode("UTF-8"))
-        if csrf_tokens:
-            self.request_verification_tokens = csrf_tokens
-        else:
-            # If we did not find anything in HTML, lets try to ask API for it
-            token = self._get_token()
+        sources = (TokenResolver.WEB_SERVER_TOKEN, TokenResolver.SES_TOK_INFO) if resolver is TokenResolver.AUTO else (resolver,)
+        for source in sources:
+            try:
+                token = self._get_token(source)
+            except ResponseErrorNotSupportedException:
+                if resolver is not TokenResolver.AUTO:
+                    raise
+                continue
+            if resolver is not TokenResolver.AUTO and not token:
+                msg = f"No CSRF token returned by {source.value}"
+                raise ValueError(msg)
             if token is not None:
                 self.request_verification_tokens.append(token)
+            return
+
+    def _get_token(self, source: TokenResolver) -> str | None:
+        # A CSRF error during token discovery must not recursively trigger reload().
+        data = cast("GetResponseType", self._get(source.value))
+        return data["TokInfo" if source is TokenResolver.SES_TOK_INFO else "token"]
 
     def _build_final_url(self, endpoint: str, prefix: str = "api") -> str:
         return urllib.parse.urljoin(self.url + f"{prefix}/", endpoint)
@@ -331,6 +350,9 @@ class Session:
 
     @_try_or_reload_and_retry
     def get(self, endpoint: str, params: dict | None = None, prefix: str = "api") -> ResponseData:
+        return self._get(endpoint, params, prefix)
+
+    def _get(self, endpoint: str, params: dict | None = None, prefix: str = "api") -> ResponseData:
         headers = {}
         if len(self.request_verification_tokens) == 1:
             headers["__RequestVerificationToken"] = self.request_verification_tokens[0]
@@ -344,17 +366,6 @@ class Session:
         response.raise_for_status()
 
         return self._check_response_status(self._process_response_data(response))
-
-    def _get_token(self) -> str | None:
-        try:
-            data = cast("GetResponseType", self.get("webserver/token"))
-            return data["token"]
-        except ResponseErrorNotSupportedException:
-            try:
-                data = cast("GetResponseType", self.get("webserver/SesTokInfo"))
-                return data["TokInfo"]
-            except ResponseErrorNotSupportedException:
-                return None
 
     def _get_encryption_key(self) -> dict:
         if not self.encryption_key:

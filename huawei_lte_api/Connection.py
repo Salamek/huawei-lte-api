@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 from urllib.parse import urlparse
 
 from huawei_lte_api.api.User import DEFAULT_USERNAME, UserSession
+from huawei_lte_api.enums.client import TokenResolver
 from huawei_lte_api.Session import Session
 
 if TYPE_CHECKING:
@@ -25,9 +26,11 @@ class Connection(Session):
         password: str | None = None,
         timeout: float | tuple[float, float] | None = None,
         requests_session: requests.Session | None = None,
+        token_resolver: TokenResolver = TokenResolver.AUTO,
     ) -> None:
         """
         :param requests_session: requests Session to use; if not None, closing it is the caller's responsibility
+        :param token_resolver: CSRF token source for session initialization and reloads
         """
         parsed_url = urlparse(url)
 
@@ -39,7 +42,7 @@ class Connection(Session):
         _LOGGER.debug("Username: %s", username)
         _LOGGER.debug("Password: %s", password)
 
-        super().__init__(url, timeout=timeout, requests_session=requests_session)
+        super().__init__(url, timeout=timeout, requests_session=requests_session, token_resolver=token_resolver)
         if username or password:
             self.user_session = UserSession(
                 self,

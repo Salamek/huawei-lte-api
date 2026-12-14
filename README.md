@@ -135,6 +135,26 @@ Result dict
 }
 ```
 
+### Choosing a CSRF token source
+
+By default, `TokenResolver.AUTO` looks for tokens on the router homepage. If none are
+present, it tries `webserver/token`, then `webserver/SesTokInfo` if the first endpoint
+reports that it is unsupported.
+
+If your firmware requires a specific source, pass `token_resolver` to `Connection`
+or `Session`. For example:
+
+```python
+from huawei_lte_api.Connection import Connection
+from huawei_lte_api.enums.client import TokenResolver
+
+with Connection("http://admin:password@192.168.8.1/", token_resolver=TokenResolver.SES_TOK_INFO) as connection:
+    print(connection.get("device/information"))
+```
+
+`HTML`, `WEB_SERVER_TOKEN` and `SES_TOK_INFO` use only the selected source, including
+on session reload. The two API options skip the homepage entirely.
+
 ## Code examples
 
 Some code [examples](examples/) are in [/examples](examples/)  folder

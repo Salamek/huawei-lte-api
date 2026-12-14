@@ -2,6 +2,14 @@ import enum
 
 
 @enum.unique
+class TokenResolver(enum.Enum):
+    AUTO = "auto"
+    HTML = "html"
+    WEB_SERVER_TOKEN = "webserver/token"  # noqa: S105 - endpoint path
+    SES_TOK_INFO = "webserver/SesTokInfo"
+
+
+@enum.unique
 class ResponseEnum(enum.Enum):
     OK = "OK"
 
