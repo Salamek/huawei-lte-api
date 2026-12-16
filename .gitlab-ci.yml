@@ -35,6 +35,8 @@ test:archlinux:
 
 package:debian:
   stage: package
+  variables:
+    PYBUILD_TEST_PYTEST: "1"
   script:
     - apt-get update -qy
     - apt-get install -y python3-pytest-runner python3-stdeb python3-pytest python3-pytest-cov python3-xmltodict python3-requests dh-python python3-pycryptodome
