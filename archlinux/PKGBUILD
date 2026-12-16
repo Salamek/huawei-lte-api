@@ -1,5 +1,5 @@
 pkgname=python-huawei-lte-api
-pkgver=3.2.1
+pkgver=3.2.2
 pkgdesc="API For huawei LAN/WAN LTE Modems"
 pkgrel=1
 arch=('any')
