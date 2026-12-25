@@ -34,6 +34,56 @@ GetResponseType = dict[str, Any]
 SetResponseType = str
 ResponseData = Union[dict, list, str, int, float, bool, None]
 
+# Compared case-insensitively, endpoints do not agree on the casing
+SENSITIVE_FIELDS = frozenset(
+    {
+        # Credentials
+        "clientproof",
+        "confirmpwd",
+        "currentpassword",
+        "currentpin",
+        "newpassword",
+        "newpin",
+        "password",
+        "pukcode",
+        "serversignature",
+        "username",
+        "wifiwepkey1",
+        "wifiwepkey2",
+        "wifiwepkey3",
+        "wifiwepkey4",
+        "wifiwpapsk",
+        # SMS and USSD messages
+        "content",
+        "pdu",
+        "phone",
+        "phones",
+        "sca",
+        # Phone book entries and searches
+        "keyword",
+        "value",
+    }
+)
+
+
+def _redact(data: object) -> object:
+    if isinstance(data, dict):
+        # Keys are not always strings, see Pb.pb_new()
+        return {key: "**REDACTED**" if value and str(key).lower() in SENSITIVE_FIELDS else _redact(value) for key, value in data.items()}
+    if isinstance(data, list):
+        return [_redact(item) for item in data]
+    return data
+
+
+class _Redacted:
+    """Redact data only if the log record gets formatted."""
+
+    def __init__(self, data: object) -> None:
+        self._data = data
+
+    def __str__(self) -> str:
+        return str(_redact(self._data))
+
 
 def _strip_xml_indentation(_path: list, key: str, value: ResponseData) -> tuple[str, ResponseData]:
     # xmltodict also uses #text for leaf values with attributes. Only discard
@@ -269,12 +319,12 @@ class Session:
         is_encrypted: bool = False,
         is_json: bool = False,
     ) -> GetResponseType:
-        _LOGGER.debug("Sending XML request to endpoint %s: %s", endpoint, data)
+        _LOGGER.debug("Sending XML request to endpoint %s: %s", endpoint, _Redacted(data))
         response = cast(
             "GetResponseType",
             self._post(endpoint, data, refresh_csrf, prefix, is_encrypted, is_json),
         )
-        _LOGGER.debug("Received XML response from endpoint %s: %s", endpoint, response)
+        _LOGGER.debug("Received XML response from endpoint %s: %s", endpoint, _Redacted(response))
         return response
 
     def post_set(
@@ -286,12 +336,12 @@ class Session:
         is_encrypted: bool = False,
         is_json: bool = False,
     ) -> SetResponseType:
-        _LOGGER.debug("Sending XML request to endpoint %s: %s", endpoint, data)
+        _LOGGER.debug("Sending XML request to endpoint %s: %s", endpoint, _Redacted(data))
         response = cast(
             "SetResponseType",
             self._post(endpoint, data, refresh_csrf, prefix, is_encrypted, is_json),
         )
-        _LOGGER.debug("Received XML response from endpoint %s: %s", endpoint, response)
+        _LOGGER.debug("Received XML response from endpoint %s: %s", endpoint, _Redacted(response))
         return response.strip() if isinstance(response, str) else response
 
     @_try_or_reload_and_retry

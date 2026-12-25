@@ -38,9 +38,8 @@ class Connection(Session):
         username = username or parsed_url.username
         password = password or parsed_url.password
 
-        _LOGGER.debug("Initializing Connection with URL: %s", url)
-        _LOGGER.debug("Username: %s", username)
-        _LOGGER.debug("Password: %s", password)
+        # The URL may carry credentials
+        _LOGGER.debug("Initializing Connection with URL: %s", parsed_url._replace(netloc=parsed_url.netloc.rpartition("@")[2]).geturl())
 
         super().__init__(url, timeout=timeout, requests_session=requests_session, token_resolver=token_resolver)
         if username or password:
