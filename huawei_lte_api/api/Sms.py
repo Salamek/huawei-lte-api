@@ -10,7 +10,7 @@ from huawei_lte_api.enums.sms import BoxTypeEnum, PriorityEnum, SaveModeEnum, Se
 from huawei_lte_api.Tools import Tools
 
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Iterable, Iterator
 
     from huawei_lte_api.Session import GetResponseType, SetResponseType
 
@@ -27,6 +27,11 @@ class Message:
     priority: PriorityEnum  # What priority this SMS have
     type: TypeEnum  # Type of SMS
     text_mode: TextModeEnum = TextModeEnum.SEVEN_BIT  # Type of encoding of SMS
+    part_indexes: list[int] = dataclasses.field(default_factory=list)  # Indexes in API of all parts of this SMS
+
+    def __post_init__(self) -> None:
+        if not self.part_indexes:
+            self.part_indexes = [self.index]
 
     @classmethod
     def from_dict(cls, data: dict) -> Message:
@@ -55,6 +60,39 @@ class Message:
             "Priority": str(self.priority.value),
             "SmsType": str(self.type.value),
         }
+
+
+def merge_multipart_messages(messages: Iterable[Message]) -> list[Message]:
+    """
+    Merge parts of multipart SMS, order of the input is preserved (merged SMS takes place of its first seen part).
+    A message listed more than once is used once. All messages must come from the same box.
+    The merged SMS has the index of its first part, use part_indexes to delete or mark as read all parts.
+
+    This is a heuristic of this library, the router does not expose part numbers. Parts are matched by sender
+    and date and ordered by index, so: two long SMS from one sender with the same date are merged together,
+    parts with different dates stay separate and a missing part is not detected.
+    """
+    # Pages shift when an SMS arrives between two page reads, which repeats a message on the next page
+    unique = {message.index: message for message in messages}
+
+    groups: dict[object, list[Message]] = {}
+    for message in unique.values():
+        key = (message.phone, message.date_time) if message.type == TypeEnum.MULTIPART else message.index
+        groups.setdefault(key, []).append(message)
+
+    merged = []
+    for group in groups.values():
+        parts = sorted(group, key=lambda part: part.index)
+        merged.append(
+            dataclasses.replace(
+                parts[0],
+                content="".join(part.content or "" for part in parts),  # Empty content is None
+                status=StatusEnum.NEW if any(part.status == StatusEnum.NEW for part in parts) else parts[0].status,
+                part_indexes=[index for part in parts for index in part.part_indexes],
+            )
+        )
+
+    return merged
 
 
 class Sms(ApiGroup):

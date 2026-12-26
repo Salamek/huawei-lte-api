@@ -174,6 +174,33 @@ if guests:
 profiles and requests a Wi-Fi restart. An empty selection raises `ValueError`
 without sending a request.
 
+### Reading long SMS
+
+A long SMS is stored by the router as several parts. Use `merge_multipart_messages()` to get it as one message:
+
+```python3
+from huawei_lte_api.api.Sms import merge_multipart_messages
+
+for message in merge_multipart_messages(client.sms.get_messages()):
+    print(message.phone, message.content)
+    # message.index is the first part only, use part_indexes to delete (or mark as read) the whole SMS
+    for index in message.part_indexes:
+        client.sms.delete_sms(index)
+```
+
+The router does not expose part numbers, so this is a heuristic of the library: parts are matched by sender and date.
+Two long SMS from one sender with the same date are merged together, and a missing or still arriving part is not detected.
+
+`get_messages()` reads all pages. To limit the reading, get the pages yourself and merge them.
+A long SMS split over pages you did not read will be incomplete:
+
+```python3
+from huawei_lte_api.api.Sms import Message, merge_multipart_messages
+
+response = client.sms.get_sms_list()  # First page only
+messages = merge_multipart_messages(Message.from_dict(data) for data in response["Messages"]["Message"])
+```
+
 ## Code examples
 
 Some code [examples](examples/) are in [/examples](examples/)  folder
