@@ -42,6 +42,7 @@ def make_response(
     history: list[requests.Response] | None = None,
 ) -> requests.Response:
     response = Mock(spec=requests.Response)
+    response.status_code = 200
     response.content = content
     response.headers = response_headers or {}
     response.history = history or []

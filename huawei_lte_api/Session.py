@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-import logging
 import re
 import urllib.parse
 from codecs import BOM_UTF8
@@ -22,12 +21,13 @@ from huawei_lte_api.exceptions import (
     ResponseErrorSystemBusyException,
     ResponseErrorWrongSessionToken,
 )
+from huawei_lte_api.Logger import Logger
 from huawei_lte_api.Tools import Tools
 
 if TYPE_CHECKING:
     from types import TracebackType
 
-_LOGGER = logging.getLogger(__name__)
+_LOGGER = Logger(__name__)
 
 T = TypeVar("T")
 GetResponseType = dict[str, Any]
@@ -50,6 +50,7 @@ def _try_or_reload_and_retry(fn: Callable[..., T]) -> Callable[..., T]:
         try:
             return fn(*args, **kw)
         except ResponseErrorLoginCsrfException:
+            _LOGGER.debug("CSRF error, retrying request after session reload")
             if isinstance(args[0], Session):
                 args[0].reload()
             return fn(*args, **kw)
@@ -140,6 +141,7 @@ class Session:
             raise
 
     def reload(self) -> None:
+        _LOGGER.debug("Reloading session")
         self._initialize_csrf_tokens_and_session()
 
     @staticmethod
@@ -164,6 +166,7 @@ class Session:
                 return xmltodict.parse(cesu8_fix(data), dict_constructor=dict, strip_whitespace=False, postprocessor=_strip_xml_indentation)
             return json.loads(data)
         except (ExpatError, json.JSONDecodeError, UnicodeDecodeError):
+            _LOGGER.debug("Failed to parse router response")
             # Unsupported endpoints sometimes redirect to the HTML home page.
             if response.history:
                 return {"error": {"code": ResponseCodeEnum.ERROR_SYSTEM_NO_SUPPORT, "message": ""}}
@@ -197,6 +200,7 @@ class Session:
         if "error" in data:
             error = data.get("error", {})
             error_code = int(error["code"])
+            _LOGGER.response_error(error_code)
             message = error.get("message")
             if isinstance(message, str):
                 message = message.strip()
@@ -215,9 +219,12 @@ class Session:
     def _initialize_csrf_tokens_and_session(self) -> None:
         self.request_verification_tokens = []
         resolver = self.token_resolver
+        _LOGGER.debug("Resolving CSRF token using %s", resolver.name)
 
         if resolver in (TokenResolver.AUTO, TokenResolver.HTML):
+            _LOGGER.request("GET", "/")
             response = self.requests_session.get(self.url, timeout=self.timeout)
+            _LOGGER.response("GET", "/", response.status_code)
             response.raise_for_status()
             self.request_verification_tokens = self.csrf_re.findall(response.content.decode("UTF-8"))
             if self.request_verification_tokens:
@@ -269,13 +276,10 @@ class Session:
         is_encrypted: bool = False,
         is_json: bool = False,
     ) -> GetResponseType:
-        _LOGGER.debug("Sending XML request to endpoint %s: %s", endpoint, data)
-        response = cast(
+        return cast(
             "GetResponseType",
             self._post(endpoint, data, refresh_csrf, prefix, is_encrypted, is_json),
         )
-        _LOGGER.debug("Received XML response from endpoint %s: %s", endpoint, response)
-        return response
 
     def post_set(
         self,
@@ -286,12 +290,10 @@ class Session:
         is_encrypted: bool = False,
         is_json: bool = False,
     ) -> SetResponseType:
-        _LOGGER.debug("Sending XML request to endpoint %s: %s", endpoint, data)
         response = cast(
             "SetResponseType",
             self._post(endpoint, data, refresh_csrf, prefix, is_encrypted, is_json),
         )
-        _LOGGER.debug("Received XML response from endpoint %s: %s", endpoint, response)
         return response.strip() if isinstance(response, str) else response
 
     @_try_or_reload_and_retry
@@ -320,12 +322,17 @@ class Session:
 
         data_encoded = json.dumps(data).encode() if is_json else self._create_request_xml(data) if data else b""
 
+        if is_encrypted:
+            data_encoded = self._encrypt_data(data_encoded)
+
+        _LOGGER.request("POST", endpoint)
         response = self.requests_session.post(
             self._build_final_url(endpoint, prefix),
-            data=self._encrypt_data(data_encoded) if is_encrypted else data_encoded,
+            data=data_encoded,
             headers=headers,
             timeout=self.timeout,
         )
+        _LOGGER.response("POST", endpoint, response.status_code)
         response.raise_for_status()
 
         if refresh_csrf:
@@ -353,12 +360,14 @@ class Session:
             # The local update form sends the prefixed token before the other fields.
             data = {"csrf_token": f"csrf:{self.request_verification_tokens[0]}", **(data or {})}
 
+        _LOGGER.request("POST", endpoint)
         response = self.requests_session.post(
             self._build_final_url(endpoint, prefix),
             files=files,
             data=data,
             timeout=self.timeout,
         )
+        _LOGGER.response("POST", endpoint, response.status_code)
         response.raise_for_status()
 
         return response.content.decode("UTF-8").lower()
@@ -372,12 +381,14 @@ class Session:
         if len(self.request_verification_tokens) == 1:
             headers["__RequestVerificationToken"] = self.request_verification_tokens[0]
 
+        _LOGGER.request("GET", endpoint)
         response = self.requests_session.get(
             self._build_final_url(endpoint, prefix),
             params=params,
             headers=headers,
             timeout=self.timeout,
         )
+        _LOGGER.response("GET", endpoint, response.status_code)
         response.raise_for_status()
 
         return self._check_response_status(self._process_response_data(response))

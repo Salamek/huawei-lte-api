@@ -25,12 +25,14 @@ from huawei_lte_api.exceptions import (
     ResponseErrorNotSupportedException,
     ResponseErrorWrongSessionToken,
 )
+from huawei_lte_api.Logger import Logger
 
 if TYPE_CHECKING:
     from types import TracebackType
 
     from huawei_lte_api.Session import GetResponseType, Session, SetResponseType
 
+_LOGGER = Logger(__name__)
 DEFAULT_USERNAME = "admin"
 
 _LOGIN_ERROR_MESSAGES = {
@@ -245,14 +247,17 @@ class User(ApiGroup):
             extern_password_type = extern_password_type.strip() or None
         use_scram = str(extern_password_type) == "1" if extern_password_type is not None else password_type == PasswordTypeEnum.SHA256
         if use_scram and password:
+            _LOGGER.debug("Attempting SCRAM login")
             try:
                 return self._login_scram(username, password)
             except _ScramUnavailableError:
+                _LOGGER.debug("SCRAM unavailable, falling back to legacy login")
                 # The probe may have cleared the CSRF tokens without supplying
                 # a replacement. Obtain a current token for the legacy hash.
                 if not self._session.request_verification_tokens:
                     self._session.reload()
 
+        _LOGGER.debug("Attempting legacy login")
         return self._login(username, password, password_type)
 
     def logout(self) -> SetResponseType:

@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-import logging
 from typing import TYPE_CHECKING
 from urllib.parse import urlparse
 
 from huawei_lte_api.api.User import DEFAULT_USERNAME, UserSession
 from huawei_lte_api.enums.client import TokenResolver
+from huawei_lte_api.Logger import Logger
 from huawei_lte_api.Session import Session
 
 if TYPE_CHECKING:
@@ -13,7 +13,7 @@ if TYPE_CHECKING:
 
     import requests
 
-_LOGGER = logging.getLogger(__name__)
+_LOGGER = Logger(__name__)
 
 
 class Connection(Session):
@@ -38,9 +38,7 @@ class Connection(Session):
         username = username or parsed_url.username
         password = password or parsed_url.password
 
-        _LOGGER.debug("Initializing Connection with URL: %s", url)
-        _LOGGER.debug("Username: %s", username)
-        _LOGGER.debug("Password: %s", password)
+        _LOGGER.debug("Initializing connection")
 
         super().__init__(url, timeout=timeout, requests_session=requests_session, token_resolver=token_resolver)
         if username or password:
