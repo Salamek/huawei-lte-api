@@ -13,32 +13,34 @@ Examples:
 
 from argparse import ArgumentParser
 
-from huawei_lte_api.api.WLan import WLan
+from huawei_lte_api.api.WLan import MacFilterDevice, WLan
 from huawei_lte_api.Connection import Connection
+from huawei_lte_api.enums.wlan import MacFilterModeEnum
 
 parser = ArgumentParser()
 parser.add_argument("url", type=str)
 parser.add_argument("--username", type=str)
 parser.add_argument("--password", type=str)
-parser.add_argument("--mac", type=str, nargs="+", help="One or more MAC addresses to filter")
-parser.add_argument("--hostname", type=str, nargs="+", help="Hostnames corresponding to MAC addresses")
-parser.add_argument("--index", type=str, default="0", help="Index for the SSID (default: 0)")
-parser.add_argument("--status", type=str, help="Filter status (1=whitelist, 2=blacklist)")
+parser.add_argument("--mac", required=True, nargs="+", help="One or more MAC addresses to filter")
+parser.add_argument("--hostname", required=True, nargs="+", help="Hostnames corresponding to MAC addresses")
+parser.add_argument("--index", type=int, default=0, help="Index for the SSID (default: 0)")
+parser.add_argument("--status", type=int, choices=(1, 2), required=True, help="Filter status (1=whitelist, 2=blacklist)")
 args = parser.parse_args()
 
 # Validate that we have the same number of MACs and hostnames
 if len(args.mac) != len(args.hostname):
-    msg = "The number of MAC addresses and hostnames must be the same"
-    raise ValueError(msg)
+    parser.error("The number of MAC addresses and hostnames must be the same")
 
 with Connection(args.url, username=args.username, password=args.password) as connection:
     wlan = WLan(connection)
 
-    # Use the new helper function instead of manually creating the dictionary
-    response = wlan.filter_mac_addresses(
-        mac_list=args.mac,
-        hostname_list=args.hostname,
-        ssid_index=args.index,
-        filter_status=args.status,
-    )
-    print(f"Response: {response}")
+    settings = wlan.mac_filter_settings()
+    network = next((item for item in settings if item.index == args.index), None)
+    if network is None:
+        parser.error(f"SSID index {args.index} not found")
+    mode = MacFilterModeEnum(args.status)
+    if network.devices and network.mode != mode:
+        parser.error("Refusing to change the mode of a non-empty filter list")
+    network.mode = mode
+    network.devices.extend(MacFilterDevice(mac, hostname) for mac, hostname in zip(args.mac, args.hostname))
+    print(f"Response: {wlan.set_mac_filter_settings(settings)}")

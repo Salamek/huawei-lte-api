@@ -2,6 +2,13 @@ import enum
 
 
 @enum.unique
+class MacFilterModeEnum(enum.IntEnum):
+    DISABLED = 0
+    WHITELIST = 1
+    BLACKLIST = 2
+
+
+@enum.unique
 class AuthModeEnum(enum.Enum):
     AUTO = "AUTO"
     OPEN = "OPEN"

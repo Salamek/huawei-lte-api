@@ -6,7 +6,7 @@ from collections import OrderedDict
 from typing import TYPE_CHECKING, Any
 
 from huawei_lte_api.ApiGroup import ApiGroup
-from huawei_lte_api.enums.wlan import AuthModeEnum, WepEncryptModeEnum, WpaEncryptModeEnum
+from huawei_lte_api.enums.wlan import AuthModeEnum, MacFilterModeEnum, WepEncryptModeEnum, WpaEncryptModeEnum
 from huawei_lte_api.Tools import Tools
 
 if TYPE_CHECKING:
@@ -17,6 +17,48 @@ if TYPE_CHECKING:
 # Constants for repeated string patterns
 WIFI_MAC_FILTER_MAC_TEMPLATE = "WifiMacFilterMac{}"
 WIFI_HOSTNAME_TEMPLATE = "wifihostname{}"
+
+
+@dataclasses.dataclass
+class MacFilterDevice:
+    mac: str
+    hostname: str | None = None
+
+
+@dataclasses.dataclass
+class MacFilterSettings:
+    """One shared list of devices, interpreted according to this SSID's mode."""
+
+    index: int
+    mode: MacFilterModeEnum
+    devices: list[MacFilterDevice] = dataclasses.field(default_factory=list)
+    slot_count: int | None = None
+
+    @classmethod
+    def from_dict(cls, data: dict) -> MacFilterSettings:
+        devices = []
+        prefix = WIFI_MAC_FILTER_MAC_TEMPLATE.format("")
+        indices = [int(key[len(prefix) :]) for key in data if key.startswith(prefix) and key[len(prefix) :].isdigit()]
+        for i in sorted(indices):
+            mac = (data[WIFI_MAC_FILTER_MAC_TEMPLATE.format(i)] or "").strip()
+            if mac:
+                devices.append(MacFilterDevice(mac, data.get(WIFI_HOSTNAME_TEMPLATE.format(i))))
+        slots = max(indices) + 1 if indices else None
+        return cls(int(data["Index"]), MacFilterModeEnum(int(data["WifiMacFilterStatus"])), devices, slots)
+
+    def to_dict(self) -> dict[str, str | None]:
+        slots = self.slot_count if self.slot_count is not None else len(self.devices)
+        if len(self.devices) > slots:
+            msg = f"SSID {self.index} has only {slots} MAC filter slots"
+            raise ValueError(msg)
+
+        data: dict[str, str | None] = {"Index": str(self.index), "WifiMacFilterStatus": str(self.mode.value)}
+        # Explicitly clear unused slots so removed devices don't remain on the router.
+        for i in range(slots):
+            device = self.devices[i] if i < len(self.devices) else None
+            data[WIFI_MAC_FILTER_MAC_TEMPLATE.format(i)] = device.mac if device else None
+            data[WIFI_HOSTNAME_TEMPLATE.format(i)] = device.hostname if device else None
+        return data
 
 
 @dataclasses.dataclass
@@ -172,6 +214,19 @@ class WLan(ApiGroup):
 
     def multi_switch_settings(self) -> GetResponseType:
         return self._get_dict("wlan/multi-switch-settings")
+
+    def mac_filter_settings(self) -> list[MacFilterSettings]:
+        """Read the single-list MAC filter configuration for each SSID."""
+        data = Tools.enforce_list_response(self.multi_macfilter_settings(), "Ssid")
+        return [MacFilterSettings.from_dict(item) for item in data["Ssids"]["Ssid"]]
+
+    def set_mac_filter_settings(self, settings: Iterable[MacFilterSettings]) -> SetResponseType:
+        """Save the supplied SSIDs without fetching or merging existing filters."""
+        ssids = [item.to_dict() for item in settings]
+        if not ssids:
+            msg = "At least one MAC filter configuration is required"
+            raise ValueError(msg)
+        return self.set_multi_macfilter_settings(ssids)
 
     def multi_macfilter_settings(self) -> GetResponseType:
         return self._get_dict("wlan/multi-macfilter-settings")
@@ -352,7 +407,7 @@ class WLan(ApiGroup):
 
     def filter_mac_addresses(self, mac_list: list[str], hostname_list: list[str], ssid_index: str = "0", filter_status: str = "2") -> SetResponseType:
         """
-        Add multiple MAC addresses to the filter list
+        Submit MAC addresses without reading existing entries. To append, edit mac_filter_settings() first.
 
         :param mac_list: List of MAC addresses to filter
         :param hostname_list: List of hostnames corresponding to the MAC addresses
@@ -406,7 +461,7 @@ class WLan(ApiGroup):
 
     def get_filtered_devices(self) -> list[dict[str, Any]]:
         """
-        Get a structured list of MAC addresses in the filter lists (both blacklist and whitelist)
+        Read both lists from the extended MAC filter endpoint.
 
         :return: List of dictionaries containing filtered device information
         """
@@ -442,7 +497,7 @@ class WLan(ApiGroup):
 
     def get_filter_status(self) -> dict[str, bool | str]:
         """
-        Get the current MAC filter status (enabled/disabled and mode)
+        Read the global status from the extended MAC filter endpoint.
 
         :return: Dictionary with filter status information
 

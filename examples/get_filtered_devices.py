@@ -17,17 +17,18 @@ parser = ArgumentParser()
 parser.add_argument("url", type=str)
 parser.add_argument("--username", type=str)
 parser.add_argument("--password", type=str)
+parser.add_argument("--extended", action="store_true", help="Use the extended endpoint with separate blacklists and whitelists")
 args = parser.parse_args()
 
 with Connection(args.url, username=args.username, password=args.password) as connection:
     wlan = WLan(connection)
 
-    # Get the filter status
-    filter_status = wlan.get_filter_status()
-    print(f"Filter Status: {filter_status}")
-
-    # Get the list of filtered devices
-    filtered_devices = wlan.get_filtered_devices()
-    print("Filtered Devices:")
-    for device in filtered_devices:
-        print(device)
+    if args.extended:
+        print(f"Filter Status: {wlan.get_filter_status()}")
+        for group in wlan.get_filtered_devices():
+            print(group)
+    else:
+        for settings in wlan.mac_filter_settings():
+            print(f"SSID {settings.index}: {settings.mode.name}")
+            for device in settings.devices:
+                print(device)
