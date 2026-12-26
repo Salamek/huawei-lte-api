@@ -30,14 +30,14 @@ class Message:
 
     @classmethod
     def from_dict(cls, data: dict) -> Message:
-        date_time = data.get("Date")
+        date_time = (data.get("Date") or "").strip()
         return Message(
             index=int(data.get("Index", 0)),
             status=StatusEnum(int(data.get("Smstat", 0))),
-            phone=data.get("Phone", ""),
+            phone=(data.get("Phone") or "").strip(),
             content=data.get("Content", ""),
             date_time=Tools.string_to_datetime(date_time) if date_time else dt.datetime.now(),
-            sca=data.get("Sca"),
+            sca=(data.get("Sca") or "").strip() or None,
             save_type=SaveModeEnum(int(data.get("SaveType", 0))),
             priority=PriorityEnum(int(data.get("Priority", 0))),
             type=TypeEnum(int(data.get("SmsType", 0))),

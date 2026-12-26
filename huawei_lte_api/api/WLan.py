@@ -38,15 +38,15 @@ class WLanSettings:
     def from_dict(cls, data: dict) -> WLanSettings:
         return WLanSettings(
             index=int(data.get("Index", 0)),
-            enabled=data.get("WifiEnable") == "1",
+            enabled=str(data.get("WifiEnable")).strip() == "1",
             ssid=data.get("WifiSsid", ""),
             mac=data.get("WifiMac"),
-            broadcast=data.get("WifiBroadcast") == "1",
-            auth_mode=data.get("WifiAuthmode", ""),
-            wpa_encryption_modes=data.get("WifiWpaencryptionmodes", ""),
+            broadcast=str(data.get("WifiBroadcast")).strip() == "1",
+            auth_mode=(data.get("WifiAuthmode") or "").strip(),
+            wpa_encryption_modes=(data.get("WifiWpaencryptionmodes") or "").strip(),
             wep_key_index=int(data.get("WifiWepKeyIndex", 0)),
             guest_off_time=int(data.get("wifiguestofftime", 0)),
-            is_guest_network=data.get("wifiisguestnetwork", "0") == "1",
+            is_guest_network=str(data.get("wifiisguestnetwork")).strip() == "1",
             id=data.get("ID"),
             radius_key=data.get("WifiRadiusKey"),
         )
@@ -326,7 +326,7 @@ class WLan(ApiGroup):
         return self._get_dict("wlan/wlan-guide-settings")
 
     def set_wlan_guide_settings(self, ssid: str, wpa_psk: str, current_password: str, new_password: str) -> SetResponseType:
-        ssids = self.wlan_guide_settings()["Ssids"]["Ssid"]
+        ssids = Tools.enforce_list_response(self.wlan_guide_settings(), "Ssid")["Ssids"]["Ssid"]
         new_ssid = ssids[0] if len(ssids) > 0 else {"Index": "0"}
         new_ssid["WifiSsid"] = ssid
         new_ssid["WifiWpapsk"] = wpa_psk
@@ -395,7 +395,7 @@ class WLan(ApiGroup):
             mac_key = WIFI_MAC_FILTER_MAC_TEMPLATE.format(i)
             hostname_key = WIFI_HOSTNAME_TEMPLATE.format(i)
 
-            mac = mac_list_dict.get(mac_key, "")
+            mac = (mac_list_dict.get(mac_key) or "").strip()
             hostname = mac_list_dict.get(hostname_key, "")
 
             if mac:
@@ -413,10 +413,7 @@ class WLan(ApiGroup):
         response = self.multi_macfilter_settings_ex()
         result: list[dict[str, Any]] = []
 
-        if "Ssids" not in response or "Ssid" not in response["Ssids"]:
-            return result
-
-        for ssid in response["Ssids"]["Ssid"]:
+        for ssid in Tools.enforce_list_response(response, "Ssid")["Ssids"]["Ssid"]:
             ssid_index = ssid.get("Index", "")
 
             # Process blacklist
@@ -457,9 +454,9 @@ class WLan(ApiGroup):
         """
         response = self.multi_macfilter_settings_ex()
 
-        enabled = response.get("enable", "0") == "1"
+        enabled = str(response.get("enable")).strip() == "1"
         # Filter status: '1' for whitelist, '2' for blacklist
-        filter_status = response.get("wifimacfilterstatus", "2")
+        filter_status = str(response.get("wifimacfilterstatus")).strip()
         mode = "whitelist" if filter_status == "1" else "blacklist"
 
         return {

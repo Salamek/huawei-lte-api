@@ -35,6 +35,16 @@ SetResponseType = str
 ResponseData = Union[dict, list, str, int, float, bool, None]
 
 
+def _strip_xml_indentation(_path: list, key: str, value: ResponseData) -> tuple[str, ResponseData]:
+    # xmltodict also uses #text for leaf values with attributes. Only discard
+    # whitespace between child elements, never the text of a leaf.
+    if isinstance(value, dict) and "#text" in value:
+        has_children = any(not name.startswith(("@", "#")) for name in value)
+        if has_children and value["#text"].isspace():
+            del value["#text"]
+    return key, value
+
+
 def _try_or_reload_and_retry(fn: Callable[..., T]) -> Callable[..., T]:
     def wrapped(*args: str | dict | list | int | bool | Session | None, **kw: str | dict | list | int | bool | None) -> T:
         try:
@@ -151,7 +161,7 @@ class Session:
             if data.startswith(b"<"):
                 # Some routers embed raw control characters from SMS content in XML.
                 data = INVALID_XML_CONTROLS.sub(b"", data)
-                return xmltodict.parse(cesu8_fix(data), dict_constructor=dict)
+                return xmltodict.parse(cesu8_fix(data), dict_constructor=dict, strip_whitespace=False, postprocessor=_strip_xml_indentation)
             return json.loads(data)
         except (ExpatError, json.JSONDecodeError, UnicodeDecodeError):
             # Unsupported endpoints sometimes redirect to the HTML home page.
@@ -188,6 +198,8 @@ class Session:
             error = data.get("error", {})
             error_code = int(error["code"])
             message = error.get("message")
+            if isinstance(message, str):
+                message = message.strip()
             if not message:
                 message = error_code_to_message.get(error_code, "Unknown")
 
@@ -232,7 +244,8 @@ class Session:
     def _get_token(self, source: TokenResolver) -> str | None:
         # A CSRF error during token discovery must not recursively trigger reload().
         data = cast("GetResponseType", self._get(source.value))
-        return data["TokInfo" if source is TokenResolver.SES_TOK_INFO else "token"]
+        token = data["TokInfo" if source is TokenResolver.SES_TOK_INFO else "token"]
+        return (token or "").strip() or None
 
     def _build_final_url(self, endpoint: str, prefix: str = "api") -> str:
         return urllib.parse.urljoin(self.url + f"{prefix}/", endpoint)
@@ -279,7 +292,7 @@ class Session:
             self._post(endpoint, data, refresh_csrf, prefix, is_encrypted, is_json),
         )
         _LOGGER.debug("Received XML response from endpoint %s: %s", endpoint, response)
-        return response
+        return response.strip() if isinstance(response, str) else response
 
     @_try_or_reload_and_retry
     def _post(

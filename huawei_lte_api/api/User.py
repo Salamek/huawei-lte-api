@@ -199,7 +199,7 @@ class User(ApiGroup):
         """
         first_nonce = secrets.token_hex(32)
         challenge = self._get_scram_challenge(username, first_nonce)
-        server_nonce = challenge["servernonce"]
+        server_nonce = challenge["servernonce"].strip()
         client_proof, server_signature = scram_client_proof(
             password,
             bytes.fromhex(challenge["salt"]),
@@ -221,7 +221,7 @@ class User(ApiGroup):
             raise _login_error(e) from e
 
         returned_signature = result.get("serversignature") if isinstance(result, dict) else None
-        if not isinstance(returned_signature, str) or not hmac.compare_digest(returned_signature, server_signature):
+        if not isinstance(returned_signature, str) or not hmac.compare_digest(returned_signature.strip(), server_signature):
             msg = "Missing or invalid server signature"
             raise ResponseErrorException(msg, 0)
         return True
@@ -241,6 +241,8 @@ class User(ApiGroup):
         password_type = PasswordTypeEnum(int(state_login.get("password_type", 0)))
         # The B310s-22 can return a SCRAM challenge even when its WebUI selects legacy login.
         extern_password_type = state_login.get("extern_password_type")
+        if isinstance(extern_password_type, str):
+            extern_password_type = extern_password_type.strip() or None
         use_scram = str(extern_password_type) == "1" if extern_password_type is not None else password_type == PasswordTypeEnum.SHA256
         if use_scram and password:
             try:

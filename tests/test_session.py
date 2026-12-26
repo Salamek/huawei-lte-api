@@ -116,6 +116,51 @@ def test_get_converts_cesu8_in_xml_response() -> None:
     assert request.kwargs["headers"] == {"__RequestVerificationToken": "csrf-token"}
 
 
+def test_xml_preserves_leaf_text_but_ignores_indentation() -> None:
+    session, http = make_session()
+    http.get.return_value = make_response(
+        b'<response>\n  <Items>\n    <Content>  </Content><Content/><Content> a\n </Content>\n  </Items><Label lang="en">   </Label><Other> x </Other>\n</response>'
+    )
+    assert session.get("test") == {
+        "Items": {"Content": ["  ", None, " a\n "]},
+        "Label": {"@lang": "en", "#text": "   "},
+        "Other": " x ",
+    }
+
+
+def test_sms_preserves_part_boundaries_but_parses_padded_metadata() -> None:
+    session, http = make_session()
+    http.post.side_effect = [
+        make_response(
+            b"<response>\n<Count> 2 </Count><Messages>\n"
+            b"<Message><Index>1</Index><Phone> +123 </Phone><SmsType>2</SmsType>"
+            b"<Date> 2020-01-01 12:00:00 </Date><Content>Hello </Content></Message>\n"
+            b"<Message><Index>2</Index><SmsType>2</SmsType><Date>2020-01-01 12:00:00</Date>"
+            b"<Content>world\n</Content></Message>\n</Messages>\n</response>"
+        ),
+        make_response(b"<response><Count>0</Count><Messages>\n  </Messages></response>"),
+    ]
+    messages = list(Sms(session).get_messages())
+    assert messages[0].phone == "+123"
+    assert [message.content for message in messages] == ["Hello ", "world\n"]
+
+
+@pytest.mark.parametrize("container", [b"<Messages/>", b"<Messages>\n </Messages>", b"<Messages><Message> </Message></Messages>"])
+def test_empty_sms_list(container: bytes) -> None:
+    session, http = make_session()
+    http.post.return_value = make_response(b"<response><Count>0</Count>" + container + b"</response>")
+    assert Sms(session).get_sms_list()["Messages"] == {"Message": []}
+
+
+def test_padded_token_and_acknowledgement() -> None:
+    http = Mock(spec=requests.Session)
+    http.get.return_value = make_response(b"<response><TokInfo> token\n</TokInfo></response>")
+    http.post.return_value = make_response(b"<response>\n  OK\n</response>")
+    session = Session("http://router", requests_session=cast("requests.Session", http), token_resolver=TokenResolver.SES_TOK_INFO)
+    assert session.post_set("test") == "OK"
+    assert http.post.call_args.kwargs["headers"]["__RequestVerificationToken"] == "token"
+
+
 def test_sms_list_removes_invalid_xml_controls_without_losing_messages() -> None:
     session, http = make_session()
     http.post.return_value = make_response(

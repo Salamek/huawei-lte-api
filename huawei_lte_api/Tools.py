@@ -28,10 +28,13 @@ class Tools:
         """
         if not plural_key_name:
             plural_key_name = f"{singular_key_name}s"
-        if data.get(plural_key_name) is None:
+        container = data.get(plural_key_name)
+        if container is None or (isinstance(container, str) and not container.strip()):
             data[plural_key_name] = {}
         single_item = data[plural_key_name].setdefault(singular_key_name, [])
-        if isinstance(single_item, dict):
+        if single_item is None or (isinstance(single_item, str) and not single_item.strip()):
+            data[plural_key_name][singular_key_name] = []
+        elif isinstance(single_item, dict):
             data[plural_key_name][singular_key_name] = [single_item]
 
         return data

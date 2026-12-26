@@ -39,6 +39,14 @@ def test_read_edit_write_sends_only_known_fields() -> None:
     assert data == {**SETTINGS, "PrimaryDns": None, "FirmwareOption": "custom"}
 
 
+def test_padded_dhcp_settings() -> None:
+    settings = DhcpSettings.from_dict({**SETTINGS, "DhcpStatus": " 1 ", "DnsStatus": "1\n", "PrimaryDns": "  ", "DhcpIPAddress": " 192.168.0.1 "})
+    assert settings.dhcp_status
+    assert settings.dns_status
+    assert settings.primary_dns is None
+    assert settings.dhcp_ip_address == "192.168.0.1"
+
+
 def test_write_constructed_settings_does_not_read_router() -> None:
     session = Mock(spec=Session)
     dhcp = Dhcp(cast("Session", session))

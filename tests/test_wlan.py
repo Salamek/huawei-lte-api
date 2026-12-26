@@ -20,6 +20,14 @@ SSID = {
 GUEST = {**SSID, "Index": "1", "WifiSsid": "Guest", "wifiisguestnetwork": "1"}
 
 
+def test_padded_wifi_flags_preserve_ssid() -> None:
+    settings = WLanSettings.from_dict({**GUEST, "WifiEnable": " 1 ", "WifiBroadcast": "1\n", "wifiisguestnetwork": " 1", "WifiSsid": " Home "})
+    assert settings.enabled
+    assert settings.broadcast
+    assert settings.is_guest_network
+    assert settings.to_dict()["WifiSsid"] == " Home "
+
+
 def test_read_edit_write_single_ssid() -> None:
     session = Mock(spec=Session)
     session.get.return_value = {"Ssids": {"Ssid": {**SSID, "WifiWpapsk": "masked"}}}

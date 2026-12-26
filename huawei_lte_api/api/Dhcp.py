@@ -33,7 +33,7 @@ class DhcpSettings:
             if not isinstance(value, str):
                 msg = f"Expected text for DHCP setting {key}"
                 raise TypeError(msg)
-            return value
+            return value.strip()
 
         return cls(
             dhcp_ip_address=required_text("DhcpIPAddress"),
@@ -42,10 +42,10 @@ class DhcpSettings:
             dhcp_start_ip_address=required_text("DhcpStartIPAddress"),
             dhcp_end_ip_address=required_text("DhcpEndIPAddress"),
             dhcp_lease_time=int(required_text("DhcpLeaseTime")),
-            dns_status=data["DnsStatus"] == "1" if "DnsStatus" in data else None,
-            primary_dns=data.get("PrimaryDns"),
-            secondary_dns=data.get("SecondaryDns"),
-            show_dns_setting=data["ShowDnsSetting"] == "1" if "ShowDnsSetting" in data else None,
+            dns_status=(data["DnsStatus"] or "").strip() == "1" if "DnsStatus" in data else None,
+            primary_dns=(data.get("PrimaryDns") or "").strip() or None,
+            secondary_dns=(data.get("SecondaryDns") or "").strip() or None,
+            show_dns_setting=(data["ShowDnsSetting"] or "").strip() == "1" if "ShowDnsSetting" in data else None,
         )
 
     def to_dict(self) -> dict[str, str | None]:
