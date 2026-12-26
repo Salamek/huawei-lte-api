@@ -64,8 +64,8 @@ class Message:
 
 def merge_multipart_messages(messages: Iterable[Message]) -> list[Message]:
     """
-    Merge parts of multipart SMS, order of the input is preserved (merged SMS takes place of its first seen part).
-    A message listed more than once is used once. All messages must come from the same box.
+    Merge raw, unmerged messages from the same SMS box. Pass all pages together in one call.
+    Duplicate indexes are counted once. Each merged SMS takes the position of its first seen part.
     The merged SMS has the index of its first part, use part_indexes to delete or mark as read all parts.
 
     This is a heuristic of this library, the router does not expose part numbers. Parts are matched by sender
