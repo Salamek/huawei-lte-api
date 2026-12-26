@@ -53,7 +53,7 @@ while failing:
         with Connection(url, password=new_password) as connection:
             print("Get basic information")
             status = client.monitoring.status()
-            if status["ConnectionStatus"] == "901":
+            if str(status["ConnectionStatus"]).strip() == "901":
                 failing = False
             else:
                 sleep(60)

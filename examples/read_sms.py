@@ -22,17 +22,18 @@ def main() -> None:
     with Connection(args.url, username=args.username, password=args.password) as connection:
         client = Client(connection)
 
-        # Lire tous les SMS
         sms_messages = client.sms.get_sms_list()
-
         messages = sms_messages.get("Messages", {}).get("Message", [])
+        if not messages:
+            print("No received SMS found.")
+            return
+
         for message in messages:
             print(f"Index: {message['Index']}")
             print(f"From: {message['Phone']}")
             print(f"Content: {message['Content']}")
             print(f"Date: {message['Date']}")
             print("-" * 20)
-        print("No received SMS found.")
 
 
 if __name__ == "__main__":

@@ -77,7 +77,7 @@ def main() -> None:
         # Get signal and network info
         signal_info = client.device.signal()
         status_info = client.monitoring.status()
-        network_type_raw = str(status_info.get("CurrentNetworkType", "0"))
+        network_type_raw = str(status_info.get("CurrentNetworkType", "0")).strip()
 
         network_type_map = {
             "0": "No Service",

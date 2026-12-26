@@ -51,7 +51,7 @@ with Connection(args.url, username=args.username, password=args.password) as con
     client = Client(connection)
 
     print("Querying current network configuration...")
-    orig_net_mode = client.net.net_mode()
+    orig_net_mode = {key: value.strip() if isinstance(value, str) else value for key, value in client.net.net_mode().items()}
 
     # Do we need to change the network mode?
     needs_mode = False
@@ -62,7 +62,7 @@ with Connection(args.url, username=args.username, password=args.password) as con
     needs_primary_lteband = False
     if args.primary_lteband is not None:
         signal = client.device.signal()
-        needs_primary_lteband = signal["band"] != args.primary_lteband and args.primary_lteband != "all"
+        needs_primary_lteband = str(signal["band"]).strip() != args.primary_lteband and args.primary_lteband != "all"
 
     # Do we need to change the LTE bands in general?
     needs_lteband = False
@@ -81,7 +81,7 @@ with Connection(args.url, username=args.username, password=args.password) as con
         # list assume we are already in "all" mode and don't need to do anything
         if needed_band == LTEBandEnum.ALL:
             net_mode_list = client.net.net_mode_list()
-            band_list_values = {e["Value"].lower() for e in net_mode_list["LTEBandList"]["LTEBand"]}
+            band_list_values = {e["Value"].strip().lower() for e in net_mode_list["LTEBandList"]["LTEBand"]}
             if orig_net_mode["LTEBand"].lower() in band_list_values:
                 needs_lteband = False
 
@@ -104,7 +104,7 @@ with Connection(args.url, username=args.username, password=args.password) as con
         print("fWaiting for primary LTE band to change to {args.primary_lteband}...")
         while True:
             signal = client.device.signal()
-            if signal["band"] == args.primary_lteband:
+            if str(signal["band"]).strip() == args.primary_lteband:
                 break
         needs_mode = False
         needs_lteband = len(bands) > 1

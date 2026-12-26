@@ -77,10 +77,10 @@ def preview(client: Client, package: Path) -> None:
 
 
 def upload(client: Client, package: Path) -> None:
-    if str(client.global_.module_switch().get("localupdate_enabled")) != "1":
+    if str(client.global_.module_switch().get("localupdate_enabled")).strip() != "1":
         msg = "Local updates are not enabled"
         raise RuntimeError(msg)
-    if str(client.monitoring.status().get("voice_busy")) == "1":
+    if str(client.monitoring.status().get("voice_busy")).strip() == "1":
         msg = "Voice call in progress"
         raise RuntimeError(msg)
     status = update_status(client)
