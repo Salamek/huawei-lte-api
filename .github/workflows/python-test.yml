@@ -1,8 +1,13 @@
 name: Tests
 
 on:
-  - push
-  - pull_request
+  push:
+    branches: ['**']  # release.yml runs these tests for tags
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
 
 jobs:
   build:
